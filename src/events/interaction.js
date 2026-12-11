@@ -4,6 +4,8 @@ import * as Report from "@/services/report";
 import * as Birthday from "@/services/user/birthday";
 import * as Leaderboard from "@/services/user/leaderboard";
 import * as Census from "@/services/user/census";
+import * as Adventure from "@/services/adventure";
+import * as Thing from "@/services/thing";
 
 const name = Events.InteractionCreate;
 const kind = "on";
@@ -22,6 +24,10 @@ const execute = async (interaction) => {
   if (interaction.isModalSubmit() && id === "birthday") return Birthday.submit(interaction);
   if (interaction.isButton() && id.startsWith("leaderboard:")) return Leaderboard.navigate(interaction);
   if (interaction.isButton() && id.startsWith("classes:")) return Census.browse(interaction);
+  if (interaction.isButton() && id.startsWith("adventure:join:")) return Adventure.join(interaction);
+  if (interaction.isButton() && id.startsWith("adventure:leave:")) return Adventure.leave(interaction);
+  if (interaction.isButton() && id.startsWith("adventure:translate:")) return Adventure.translate(interaction);
+  if (interaction.isStringSelectMenu() && id.startsWith("thing:vote:")) return Thing.vote(interaction);
   if (!available(interaction)) return;
 
   const { client, commandName: name } = interaction;
@@ -31,7 +37,7 @@ const execute = async (interaction) => {
   if (!command) return Errors.error(`No command matching ${name} was found.`);
 
   try {
-    command.execute(interaction);
+    await command.execute(interaction);
   } catch (error) {
     Errors.error(`Error executing ${name}`);
     Errors.error(error);

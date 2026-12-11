@@ -21,7 +21,6 @@ const reducer = (acc, [key, command]) => {
 
 const commands = Object.entries(Commands).reduce(reducer, []);
 
-// Guild commands never show up in DMs, so commands usable there are registered globally
 const dm = ({ contexts = [] }) => contexts.includes(Discord.InteractionContextType.BotDM);
 
 const direct = commands.filter(dm);

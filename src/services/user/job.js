@@ -68,7 +68,6 @@ export const chose = async (interaction, direct, member = interaction.member) =>
 
   const response = await selection(interaction, classes, dm, "creation");
 
-  // One collector for the whole flow, so the idle timer resets on any click
   const collector = response.createMessageComponentCollector({ idle: IDLE });
 
   collector.on("collect", async (interaction) => {

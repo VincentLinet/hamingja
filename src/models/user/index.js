@@ -1,6 +1,7 @@
 import sql from "@/libs/database/sql";
 
-export const create = async (id) => sql`INSERT IGNORE INTO user (id) VALUES (${id})`.execute();
+export const create = async (id) =>
+  sql`INSERT IGNORE INTO user (id) VALUES (${id})`.execute(({ affectedRows }) => affectedRows === 1);
 
 export const one = async (id) =>
   sql` SELECT *
@@ -25,6 +26,6 @@ export const rank = async (id) =>
     JOIN rank ON rank.experience = ( 
       SELECT MAX(experience)
       FROM rank
-      WHERE experience <= user.experience
+      WHERE experience <= user.experience + user.adventure
     )
       WHERE user.id = ${id};`.execute(([{ rank }]) => rank);

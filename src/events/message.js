@@ -1,8 +1,8 @@
 import { Events, ChannelType } from "discord.js";
 import * as Experience from "@/services/user/experience";
 import * as Channel from "@/services/channel";
-import * as Private from "@/services/private";
 import * as Hamingja from "@/services/hamingja";
+import * as Counter from "@/services/adventure/counter";
 
 const name = Events.MessageCreate;
 const kind = "on";
@@ -16,6 +16,7 @@ const execute = async (message) => {
   Channel.trap(message);
   Channel.limit(message);
   Hamingja.answer(message);
+  Counter.tick(message);
 };
 
 const event = { name, kind, execute };

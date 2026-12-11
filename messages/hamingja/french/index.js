@@ -198,7 +198,8 @@ export const Members = [
   "Une unique braise, portée improbablement loin de tout feu, luit d'un bleu pâle dans l'herbe sombre, puis s'éteint.",
   "Hamingja laisse tomber une poignée de sable mouillé sur ta carte ouverte, totalement indifférent au désordre que cela crée.",
   "Tu retrouves ton épingle à cheveux disparue, tordue en une petite spirale de travers, en équilibre sur un poteau de clôture.",
-  "Hamingja fait ricocher une pierre plate sur l'étang, la regarde couler au troisième rebond, et semble tout de même satisfait."
+  "Hamingja fait ricocher une pierre plate sur l'étang, la regarde couler au troisième rebond, et semble tout de même satisfait.",
+  "Hamingja te lance une tong depuis un endroit hors de vue, et elle atterrit à plat juste devant tes pieds, te manquant de l'épaisseur exacte d'une plume."
 ];
 
 export { default as Cacti } from "./cacti";
@@ -207,4 +208,5 @@ export { default as Tugdual } from "./tugdual";
 export { default as Ranks } from "./ranks";
 export { default as Classes } from "./classes";
 export { default as Samhain } from "./samhain";
+export { default as Yule } from "./yule";
 export { default as Birthday } from "./birthday";

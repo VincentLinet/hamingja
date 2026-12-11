@@ -14,5 +14,40 @@ export default {
   experience: {
     cooldown: 2,
     choice: "1492993796286447686"
+  },
+  land: {
+    rank: "1492993827420635356"
+  },
+  sky: {
+    latitude: 63.43,
+    longitude: 10.4,
+    timezone: "Europe/Paris",
+    seasons: {
+      yule: { from: "12-06", to: "12-25" }
+    }
+  },
+  thing: {
+    duration: 864e5,
+    wall: 112,
+    bridge: 115
+  },
+  adventure: {
+    wild: 0.2,
+    shares: { night: 0.35, yule: 0.5 },
+    major: { hour: 20, duration: 864e5 },
+    threshold: 400,
+    spread: 0.25,
+    duration: 6e5,
+    consolation: 0.25,
+    variance: 0.2,
+    levels: [
+      { power: 300, adventure: 10 },
+      { power: 1_000, adventure: 25 },
+      { power: 3_000, adventure: 50 },
+      { power: 10_000, adventure: 100 },
+      { power: 30_000, adventure: 200 },
+      { power: 100_000, adventure: 250 },
+      { power: 300_000, adventure: 300 }
+    ]
   }
 };

@@ -86,7 +86,6 @@ export const submit = async (interaction) => {
 
   const mention = userId ? `<@${userId}>` : (text || null);
 
-  // Read from the client cache, reports sent from DMs have no guild
   const channel = client.channels.cache.get(LOG_REPORTS);
   if (channel) await channel.send(Report.message(user, anonymous, mention, link || null, complaint || null));
 

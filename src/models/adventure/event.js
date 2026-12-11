@@ -1,0 +1,85 @@
+import sql from "@/libs/database/sql";
+
+export const one = async (id) =>
+  sql`SELECT *
+    FROM event
+    WHERE id = ${id};`.execute(([event]) => event);
+
+export const candidates = async (sky, seasons) =>
+  sql`WITH standing AS (
+      SELECT building
+      FROM land_building
+      WHERE built = 1
+    )
+    SELECT event.id, event.season, event.sky, COALESCE(event.sent, 0) AS sent, GROUP_CONCAT(event_tag.tag) AS tags
+    FROM event
+    LEFT JOIN event_tag ON event_tag.event = event.id
+    WHERE event.automatic = 1
+      AND event.id NOT IN (SELECT followup FROM event WHERE followup IS NOT NULL)
+      AND event.id NOT IN (SELECT event FROM saga WHERE status = 'open')
+      AND (event.sky IS NULL OR event.sky = ${sky})
+      AND (event.season IS NULL OR FIND_IN_SET(event.season, ${seasons.join(",")}))
+      AND (event.building IS NULL OR event.building IN (SELECT building FROM standing))
+      AND NOT EXISTS (
+        SELECT 1
+        FROM event_tag AS needed
+        JOIN tag ON tag.id = needed.tag
+        WHERE needed.event = event.id
+          AND tag.building IS NOT NULL
+          AND tag.building NOT IN (SELECT building FROM standing)
+      )
+    GROUP BY event.id;`.execute((rows) =>
+    rows.map(({ tags, ...event }) => ({ ...event, tags: tags ? tags.split(",").map(Number) : [] }))
+  );
+
+export const weights = async () =>
+  sql`SELECT tag.id, tag.weight + COALESCE(SUM(building_tag.weight), 0) AS weight
+    FROM tag
+    LEFT JOIN land_building ON land_building.built = 1
+    LEFT JOIN building_tag ON building_tag.building = land_building.building AND building_tag.tag = tag.id
+    GROUP BY tag.id, tag.weight;`.execute((rows) => rows.map(({ id, weight }) => ({ id, weight: Number(weight) })));
+
+export const seasonal = async (seasons) =>
+  sql`SELECT id
+    FROM event
+    WHERE automatic = 0
+      AND FIND_IN_SET(season, ${seasons.join(",")})
+      AND id NOT IN (SELECT followup FROM event WHERE followup IS NOT NULL)
+      AND id NOT IN (SELECT event FROM saga WHERE status = 'open');`.execute((rows) =>
+    rows.map(({ id }) => id)
+  );
+
+export const count = async (id) =>
+  sql`UPDATE event
+    SET sent = COALESCE(sent, 0) + 1
+    WHERE id = ${id};`.execute();
+
+export const requirements = async (id) =>
+  sql`SELECT job
+    FROM event_requirement
+    WHERE event = ${id};`.execute((rows) => rows.map(({ job }) => job));
+
+export const bonuses = async (id) =>
+  sql`SELECT job
+    FROM event_bonus
+    WHERE event = ${id};`.execute((rows) => rows.map(({ job }) => job));
+
+export const rewards = async (id) =>
+  sql`SELECT item.id, item.title, event_reward.quantity
+    FROM event_reward
+    JOIN item ON item.id = event_reward.item
+    WHERE event_reward.event = ${id}
+    ORDER BY item.id;`.execute();
+
+export const translation = async (id, locale) =>
+  sql`SELECT title, message, resolution, failure
+    FROM event_translation
+    WHERE event = ${id}
+      AND locale = ${locale};`.execute(([translation]) => translation);
+
+export const search = async (query) =>
+  sql`SELECT id, title, level, automatic
+    FROM event
+    WHERE title LIKE ${`%${query}%`}
+    ORDER BY title
+    LIMIT 25;`.execute();

@@ -198,7 +198,8 @@ export const Members = [
   "A single ember, carried impossibly far from any fire, glows faint blue in the dark grass, then goes out.",
   "Hamingja drops a fistful of wet sand on your open map, entirely unbothered by the mess it makes.",
   "You find your missing hairpin bent into a tiny, crooked spiral and left balanced on a fence post.",
-  "Hamingja skims a flat stone across the pond, watches it sink on the third bounce, and seems satisfied anyway."
+  "Hamingja skims a flat stone across the pond, watches it sink on the third bounce, and seems satisfied anyway.",
+  "Hamingja flings a flip-flop at you from somewhere out of sight, and it lands flat at your feet, missing you by exactly the width of a feather."
 ];
 
 export { default as Cacti } from "./cacti";
@@ -208,4 +209,5 @@ export { default as Marc } from "./marc";
 export { default as Ranks } from "./ranks";
 export { default as Classes } from "./classes";
 export { default as Samhain } from "./samhain";
+export { default as Yule } from "./yule";
 export { default as Birthday } from "./birthday";

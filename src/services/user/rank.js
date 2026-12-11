@@ -60,7 +60,8 @@ export const individual = async (interaction) => {
 
   const { title: job, color = "255, 255, 255" } = jobs.find(({ id }) => roles.cache.has(id)) || {};
 
-  const { experience, ...rest } = await User.one(id);
+  const { experience: earned, adventure } = await User.one(id);
+  const experience = Number(earned) + Number(adventure);
   const leaderboard = await Experience.leaderboard(id);
 
   const level = current.experience === 0 ? experience : experience - +current.experience;
@@ -75,11 +76,9 @@ export const individual = async (interaction) => {
 
   ctx.drawImage(background, 0, 0, canvas.width, canvas.height);
 
-  // Background
   ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // User avatar
   const avatarURL = member.displayAvatarURL({
     extension: "png",
     forceStatic: true,
@@ -88,12 +87,10 @@ export const individual = async (interaction) => {
 
   const avatar = await Canvas.loadImage(avatarURL);
 
-  // Avatar decoration
   const decorationURL = member.displayAvatarDecorationURL();
 
   const decoration = decorationURL ? await Canvas.loadImage(`${decorationURL}?size=256&passthrough=false`) : null;
 
-  // Circle avatar
   ctx.save();
   ctx.beginPath();
   ctx.arc(125, 125, 80, 0, Math.PI * 2);
@@ -103,10 +100,8 @@ export const individual = async (interaction) => {
   ctx.drawImage(avatar, 45, 45, 160, 160);
   ctx.restore();
 
-  // Decoration overflows the avatar by 20% like on Discord
   if (decoration) ctx.drawImage(decoration, 29, 29, 192, 192);
 
-  // Username
   ctx.fillStyle = "#ffffff";
   ctx.font = "36px NotoSansBold";
   ctx.textAlign = "left";
@@ -117,18 +112,15 @@ export const individual = async (interaction) => {
 
   ctx.fillText(username, 240, 90);
 
-  // Leaderboard
   ctx.font = "36px NotoSans";
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "right";
 
   ctx.fillText(`#${leaderboard}`, 740, 90);
 
-  // Roles
   ctx.font = "28px NotoSans";
   ctx.textAlign = "left";
 
-  // Class
   if (job) {
     ctx.font = "28px NotoSansExtraBold";
     ctx.fillStyle = `rgb(${color})`;
@@ -136,16 +128,13 @@ export const individual = async (interaction) => {
     ctx.fillText(job, 240, 140);
   }
 
-  // Measure width
   const width = job ? ctx.measureText(job + ".").width : 0;
 
-  // Rank
   ctx.font = "28px NotoSans";
   ctx.fillStyle = "#ffffff";
 
   ctx.fillText(rank, 240 + width, 140);
 
-  // XP background
   ctx.fillStyle = "rgba(255,255,255,0.12)";
   ctx.beginPath();
   ctx.roundRect(240, 170, 500, 30, 15);
@@ -154,7 +143,6 @@ export const individual = async (interaction) => {
   ctx.lineWidth = 0.5;
   ctx.stroke();
 
-  // XP progress
   ctx.fillStyle = `rgba(${color}, 0.8)`;
   ctx.beginPath();
   ctx.roundRect(240, 170, progress, 30, 15);
@@ -163,13 +151,11 @@ export const individual = async (interaction) => {
   ctx.lineWidth = 0.5;
   ctx.stroke();
 
-  // XP text
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
   ctx.font = "20px Sans";
   ctx.fillText(text, 500, 193);
 
-  // Export image
   const buffer = await canvas.encode("png");
 
   const attachment = new AttachmentBuilder(buffer, {
@@ -196,6 +182,5 @@ export const promote = async (interaction, rank, superior) => {
   const announcement = Strings.inject(announce.replace("%member", "<@%member>"), { member: user });
   const pioneer = Strings.inject(Data[Locale.of(FESTIVAL)].pioneer, { member: `<@${user}>`, rank: `<@&${id}>` });
   const content = first ? `${announcement}\n${pioneer}` : announcement;
-  // The role is shown but must not ping everyone holding it
   await channel.send({ content, allowedMentions: { users: [user] } });
 };

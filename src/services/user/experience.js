@@ -44,7 +44,7 @@ const outranks = (member, ranks, target) =>
   ranks.findLastIndex((rank) => member.roles.cache.has(rank)) >= ranks.indexOf(target);
 
 export const attribute = async (interaction) => {
-  const { author, member } = interaction;
+  const { author } = interaction;
   const { id, bot } = author;
   const { cooldown } = experience;
 
@@ -57,7 +57,13 @@ export const attribute = async (interaction) => {
   const rank = await User.rank(id);
 
   await increase(id, growth, cooldown);
-  const stated = await get(id);
+  await advance(interaction, rank);
+};
+
+export const advance = async (context, rank) => {
+  const { member } = context;
+
+  const stated = await get(member.id);
 
   const candidate = await Rank.floor(stated);
   const { id: superior } = candidate;
@@ -69,7 +75,7 @@ export const attribute = async (interaction) => {
 
   if (outranks(member, ranks, superior)) return;
 
-  await Rank.promote(interaction, rank, candidate);
+  await Rank.promote(context, rank, candidate);
 };
 
 export const history = async (interaction) => {
@@ -159,13 +165,14 @@ export const restore = async (member) => {
   const { id, user } = member;
   if (user.bot) return;
 
+  await User.create(id);
+
   const stored = await User.one(id);
-  if (!stored) return;
 
   const list = await Rank.list();
   const ranks = list.map(({ id }) => id);
 
-  await align(member, stored.experience, ranks);
+  await align(member, Number(stored.experience) + Number(stored.adventure), ranks);
 };
 
 export const promote = async (interaction) => {
@@ -185,7 +192,7 @@ export const promote = async (interaction) => {
   const list = await Rank.list();
   const ranks = list.map(({ id }) => id);
 
-  for (const { id, experience } of users) {
+  for (const { id, experience, adventure } of users) {
     const member = members.cache.get(id) ?? (await members.fetch(id).catch(() => null));
 
     if (!member) {
@@ -195,7 +202,7 @@ export const promote = async (interaction) => {
       continue;
     }
 
-    const updated = await align(member, experience, ranks);
+    const updated = await align(member, Number(experience) + Number(adventure), ranks);
     if (updated) await Time.sleep();
   }
 

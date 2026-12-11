@@ -12,12 +12,10 @@ const { IMMORTALS, CACTI } = process.env;
 
 const excluded = IMMORTALS?.split(",").filter((id) => id !== CACTI) ?? [];
 
-// Never empty, an empty NOT IN () list is invalid SQL
 const immortals = excluded.length ? excluded : [""];
 
 const SIZE = 10;
 
-// Custom ids must be unique within a message, so the direction is kept next to the target page
 const button = (direction, emoji, page, disabled) =>
   new Discord.ButtonBuilder()
     .setCustomId(`leaderboard:${direction}:${page}`)

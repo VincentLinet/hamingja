@@ -17,10 +17,8 @@ const flags = MessageFlags.Ephemeral;
 
 const STYLES = [ButtonStyle.Primary, ButtonStyle.Success, ButtonStyle.Danger, ButtonStyle.Secondary];
 
-// Discord action rows hold at most 5 buttons
 const ROW = 5;
 
-// Role member counts read the cache, so it is filled once at startup instead of on every command
 export const gather = async (client) => {
   const guild = await client.guilds.fetch(GUILD);
   await guild.members.fetch();

@@ -1,0 +1,43 @@
+import config from "config";
+
+import sql from "@/libs/database/sql";
+
+const {
+  thing: { wall }
+} = config;
+
+export const push = async (event) =>
+  sql`INSERT INTO queue (event, position)
+    SELECT ${event}, COALESCE(MAX(position), 0) + 1
+    FROM queue;`.execute();
+
+export const next = async () =>
+  sql`SELECT queue.id, queue.event
+    FROM queue
+    JOIN event ON event.id = queue.event
+    WHERE event.automatic = 1
+      AND queue.event NOT IN (SELECT event FROM saga WHERE status = 'open')
+    ORDER BY queue.position, queue.id
+    LIMIT 1;`.execute(([entry]) => entry);
+
+export const remove = async (id) => sql`DELETE FROM queue WHERE id = ${id};`.execute();
+
+export const majors = async () =>
+  sql`SELECT queue.id, queue.event, event.building
+    FROM queue
+    JOIN event ON event.id = queue.event
+    WHERE event.automatic = 0
+      AND (
+        event.building IS NULL
+        OR event.building IN (SELECT building FROM land_building WHERE built = 0)
+        OR EXISTS (SELECT 1 FROM land WHERE walling = 1) AND event.building = ${wall}
+      )
+      AND queue.event NOT IN (SELECT event FROM saga WHERE status = 'open')
+    ORDER BY queue.position, queue.id;`.execute();
+
+export const waiting = async (event) =>
+  sql`SELECT
+      EXISTS (SELECT 1 FROM queue WHERE event = ${event})
+      OR EXISTS (SELECT 1 FROM saga WHERE event = ${event} AND status = 'open') AS waiting;`.execute(([{ waiting }]) =>
+    Boolean(Number(waiting))
+  );
