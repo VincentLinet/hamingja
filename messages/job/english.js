@@ -7,5 +7,7 @@ export default {
   refusal:
     "You have chosen to stay an humble citizen for now.\n\nDon't worry, you can always come back to the guild and choose your path later.\n\nJust use the command `/class` when you are ready to embark on your adventure !",
   inexperienced:
-    "To chose a class, you need to become a Hersir first.\n\nIn the meantime, you can always think what you want to become !"
+    "To chose a class, you need to become a Hersir first.\n\nIn the meantime, you can always think what you want to become !",
+  waiting:
+    "Your path is still fresh, the runes have barely settled on it.\n\nYou may walk another one %when."
 };

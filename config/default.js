@@ -13,7 +13,8 @@ export default {
   },
   experience: {
     cooldown: 2,
-    choice: "1492993796286447686"
+    choice: "1492993796286447686",
+    change: 12096e5
   },
   land: {
     rank: "1492993827420635356"

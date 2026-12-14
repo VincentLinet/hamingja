@@ -8,11 +8,12 @@ import * as Role from "@/services/user/role";
 import * as Experience from "@/services/user/experience";
 import * as Rank from "@/services/user/rank";
 import * as Member from "@/services/user/member";
+import * as Time from "@/libs/time";
 
 import config from "config";
 
 const { experience } = config;
-const { choice } = experience;
+const { choice, change } = experience;
 
 const { MessageFlags } = Discord;
 
@@ -43,6 +44,13 @@ const selection = async (interaction, classes, channel, mode = "edition") => {
   if (mode === "edition") return interaction.update({ ...content, flags: MessageFlags.Ephemeral });
   if (channel) return channel.send(content);
   return interaction.reply({ ...content, flags: MessageFlags.Ephemeral });
+};
+
+const wait = async (member, classes) => {
+  const held = classes.some(({ id }) => member.roles.cache.has(id));
+  const since = await Models.since(member.id);
+  if (!held || !since) return 0;
+  return Math.max(since.getTime() + change - Date.now(), 0);
 };
 
 const refusal = async (interaction) => {
@@ -100,6 +108,7 @@ export const chose = async (interaction, direct, member = interaction.member) =>
       const description = await pattern(interaction, "accept", { path, long, user: display });
       const list = classes.map(({ id }) => id);
       await Role.swap(member, list, id);
+      await Models.mark(member.id);
       await interaction.update(Message.build({ title, description, components: [] }));
     }
     if (customId === "back") {
@@ -130,6 +139,12 @@ export const manual = async (interaction) => {
 
   const member = await Member.resolve(interaction);
   if (!member) return Member.absent(interaction);
+
+  const classes = await Models.list(Locale.of(interaction.channelId));
+  const remaining = await wait(member, classes);
+  const when = `<t:${Time.standardize(new Date(Date.now() + remaining))}:R>`;
+  const waiting = { content: await pattern(interaction, "waiting", { when }), flags: MessageFlags.Ephemeral };
+  if (remaining) return interaction.reply(waiting);
 
   await chose(interaction, true, member);
 };
