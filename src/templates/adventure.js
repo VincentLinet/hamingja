@@ -104,7 +104,7 @@ const open = (context, text) => {
 };
 
 const resolved = (context, text) => {
-  const { saga, event, participants, rewards, reward } = context;
+  const { saga, event, participants, rewards, reward, found } = context;
   const names = participants.map(({ user }) => `<@${user}>`).join(" ");
   const count = Strings.inject(text.count, { count: participants.length });
   const loot = rewards.map(({ title, quantity }) => Strings.inject(text.item, { item: title, quantity })).join("\n");
@@ -116,6 +116,16 @@ const resolved = (context, text) => {
     { name: text.fields.strength, value: strength, inline: true },
     { name: text.fields.company, value: names ? Message.field(names, count) : text.nobody },
     ...(saga.status === "success" && loot ? [{ name: text.fields.loot, value: loot }] : []),
+    ...(found.length
+      ? [
+          {
+            name: text.fields.found,
+            value: found
+              .map(({ user, title }) => Strings.inject(text.found, { member: `<@${user}>`, item: title }))
+              .join("\n")
+          }
+        ]
+      : []),
     ...(participants.length && reward
       ? [{ name: text.fields.adventure, value: Strings.inject(earned, { amount: reward }) }]
       : [])

@@ -52,3 +52,20 @@ export const wear = async (id, user, equipped) =>
     SET equipped = ${equipped}
     WHERE id = ${id}
       AND user = ${user};`.execute();
+
+export const give = async (user, item, saga) =>
+  sql`INSERT INTO inventory (user, item, equipped, saga)
+    VALUES (${user}, ${item}, 0, ${saga});`.execute();
+
+export const claim = async (item) =>
+  sql`UPDATE item
+    SET looted = NOW()
+    WHERE id = ${item}
+      AND looted IS NULL;`.execute(({ affectedRows }) => affectedRows === 1);
+
+export const found = async (saga) =>
+  sql`SELECT inventory.user, item.title
+    FROM inventory
+    JOIN item ON item.id = inventory.item
+    WHERE inventory.saga = ${saga}
+    ORDER BY inventory.id;`.execute();

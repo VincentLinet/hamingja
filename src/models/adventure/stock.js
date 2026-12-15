@@ -8,7 +8,7 @@ export const add = async (items) =>
       quantity = quantity + VALUES(quantity);`.bulk(items);
 
 export const list = async () =>
-  sql`SELECT item.title, stock.quantity
+  sql`SELECT item.title, item.slot, stock.quantity
     FROM stock
     JOIN item ON item.id = stock.item
     WHERE stock.quantity > 0

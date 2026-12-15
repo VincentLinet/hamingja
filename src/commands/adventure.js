@@ -7,10 +7,12 @@ const data = new Discord.SlashCommandBuilder()
   .setDescription("Summon a saga for the Clan right now.")
   .setDefaultMemberPermissions(Discord.PermissionFlagsBits.ManageEvents)
   .addIntegerOption((option) =>
+    option.setName("event").setDescription("A specific event, otherwise the next one in line.").setAutocomplete(true)
+  )
+  .addBooleanOption((option) =>
     option
-      .setName("event")
-      .setDescription("A specific event, otherwise the next one in line.")
-      .setAutocomplete(true)
+      .setName("repost")
+      .setDescription("Post the running major events again at the bottom of the festival channel.")
   );
 
 const execute = async (interaction) => {

@@ -2,6 +2,8 @@ export default {
   language: { label: "Français", emoji: "🇫🇷" },
   join: "Rejoindre la compagnie",
   summoned: "Le cor résonne sur Eldvangr. Une nouvelle saga commence.",
+  reposted: "Les sagas en cours sont contées à nouveau au bas du festival.",
+  unposted: "Aucune saga majeure n'est en cours.",
   missing:
     "Aucune saga n'attend d'être contée. Chaque événement est déjà en cours, ou aucun n'est gravé dans les runes.",
   closed: "La compagnie est déjà partie. Cette saga continue sans toi.",
@@ -20,6 +22,7 @@ export default {
     company: "Compagnie",
     strength: "Force",
     loot: "Pour le Clan",
+    found: "Trouvé",
     adventure: "Aventure"
   },
   levels: { 6: "Héroïque", 7: "Légendaire" },
@@ -32,6 +35,7 @@ export default {
   endless: "Quand il sera debout",
   nobody: "Personne n'a répondu.",
   item: "%item ×%quantity",
+  found: "%member a trouvé **%item**",
   gauge: [
     { ratio: 0, line: "Seule une poignée de mains pour la tâche." },
     { ratio: 0.25, line: "La compagnie grandit, mais la tâche est plus grande encore." },
@@ -62,12 +66,15 @@ export default {
       chest: "Torse",
       hands: "Mains",
       legs: "Jambes",
+      feet: "Pieds",
       accessory: "Accessoires"
     }
   },
   stock: {
     title: "Les réserves d'Eldvangr",
     empty: "Les réserves d'Eldvangr sont vides. À vous de les remplir.",
-    line: "**%item** · %quantity"
+    line: "**%item** · %quantity",
+    none: "Rien de tel dans les réserves.",
+    sections: { all: "Tout", gear: "Équipement", resources: "Ressources" }
   }
 };

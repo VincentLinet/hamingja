@@ -2,6 +2,8 @@ export default {
   language: { label: "English", emoji: "🇬🇧" },
   join: "Join the company",
   summoned: "The horn sounds over Eldvangr. A new saga begins.",
+  reposted: "The running sagas are told again at the bottom of the festival.",
+  unposted: "No major saga is running.",
   missing: "No saga is waiting to be told. Every event is already underway, or none is written in the runes.",
   closed: "The company has already set out. This saga goes on without you.",
   already: "You are already part of the company.",
@@ -19,6 +21,7 @@ export default {
     company: "Company",
     strength: "Strength",
     loot: "For the Clan",
+    found: "Found",
     adventure: "Adventure"
   },
   levels: { 6: "Heroic", 7: "Legendary" },
@@ -31,6 +34,7 @@ export default {
   endless: "When it stands",
   nobody: "Nobody answered.",
   item: "%item ×%quantity",
+  found: "%member found **%item**",
   gauge: [
     { ratio: 0, line: "Only a handful of hands for the task." },
     { ratio: 0.25, line: "The company grows, but the task is larger still." },
@@ -61,12 +65,15 @@ export default {
       chest: "Chest",
       hands: "Hands",
       legs: "Legs",
+      feet: "Feet",
       accessory: "Accessories"
     }
   },
   stock: {
     title: "The stores of Eldvangr",
     empty: "The stores of Eldvangr are empty. Go and fill them.",
-    line: "**%item** · %quantity"
+    line: "**%item** · %quantity",
+    none: "Nothing of the kind in the stores.",
+    sections: { all: "All", gear: "Gear", resources: "Resources" }
   }
 };

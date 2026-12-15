@@ -6,6 +6,7 @@ import * as Leaderboard from "@/services/user/leaderboard";
 import * as Census from "@/services/user/census";
 import * as Adventure from "@/services/adventure";
 import * as Thing from "@/services/thing";
+import * as Stores from "@/services/stores";
 
 const name = Events.InteractionCreate;
 const kind = "on";
@@ -27,6 +28,7 @@ const execute = async (interaction) => {
   if (interaction.isButton() && id.startsWith("adventure:join:")) return Adventure.join(interaction);
   if (interaction.isButton() && id.startsWith("adventure:leave:")) return Adventure.leave(interaction);
   if (interaction.isButton() && id.startsWith("adventure:translate:")) return Adventure.translate(interaction);
+  if (interaction.isButton() && id.startsWith("stores:")) return Stores.browse(interaction);
   if (interaction.isStringSelectMenu() && id.startsWith("thing:vote:")) return Thing.vote(interaction);
   if (!available(interaction)) return;
 

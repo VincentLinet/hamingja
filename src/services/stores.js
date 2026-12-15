@@ -6,17 +6,35 @@ import * as Strings from "@/services/strings";
 import * as Base from "@/templates/base";
 import * as Text from "@/messages/adventure";
 
-const { MessageFlags } = Discord;
+const { MessageFlags, ButtonStyle } = Discord;
 
 const flags = MessageFlags.Ephemeral;
 
-export const show = async (interaction) => {
-  const { Frame } = Text.load(Locale.of(interaction.channelId));
-  const { title, empty, line } = Frame.stock;
+const SECTIONS = { all: () => true, gear: ({ slot }) => Boolean(slot), resources: ({ slot }) => !slot };
 
-  const items = await Stock.list();
-  const description =
-    items.map(({ title, quantity }) => Strings.inject(line, { item: title, quantity })).join("\n") || empty;
+const tab = (section, locale, current, label) =>
+  new Discord.ButtonBuilder()
+    .setCustomId(`stores:${section}:${locale}`)
+    .setLabel(label)
+    .setStyle(section === current ? ButtonStyle.Primary : ButtonStyle.Secondary)
+    .setDisabled(section === current);
 
-  await interaction.reply({ ...Base.message({ title, description }), flags });
+const view = async (section, locale) => {
+  const { title, empty, none, line, sections } = Text.load(locale).Frame.stock;
+
+  const stored = await Stock.list();
+  const items = stored.filter(SECTIONS[section]);
+  const lines = items.map(({ title, quantity }) => Strings.inject(line, { item: title, quantity })).join("\n");
+  const description = lines || (stored.length ? none : empty);
+  const tabs = Object.keys(SECTIONS).map((name) => tab(name, locale, section, sections[name]));
+
+  return { ...Base.message({ title, description }), components: [new Discord.ActionRowBuilder().addComponents(tabs)] };
+};
+
+export const show = async (interaction) =>
+  interaction.reply({ ...(await view("all", Locale.of(interaction.channelId))), flags });
+
+export const browse = async (interaction) => {
+  const [, section, locale] = interaction.customId.split(":");
+  await interaction.update(await view(SECTIONS[section] ? section : "all", locale));
 };

@@ -45,9 +45,7 @@ export const seasonal = async (seasons) =>
     WHERE automatic = 0
       AND FIND_IN_SET(season, ${seasons.join(",")})
       AND id NOT IN (SELECT followup FROM event WHERE followup IS NOT NULL)
-      AND id NOT IN (SELECT event FROM saga WHERE status = 'open');`.execute((rows) =>
-    rows.map(({ id }) => id)
-  );
+      AND id NOT IN (SELECT event FROM saga WHERE status = 'open');`.execute((rows) => rows.map(({ id }) => id));
 
 export const count = async (id) =>
   sql`UPDATE event
@@ -70,6 +68,12 @@ export const rewards = async (id) =>
     JOIN item ON item.id = event_reward.item
     WHERE event_reward.event = ${id}
     ORDER BY item.id;`.execute();
+
+export const loot = async (id) =>
+  sql`SELECT item.id, item.rarity, event_loot.chance
+    FROM event_loot
+    JOIN item ON item.id = event_loot.item
+    WHERE event_loot.event = ${id};`.execute();
 
 export const translation = async (id, locale) =>
   sql`SELECT title, message, resolution, failure

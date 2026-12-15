@@ -10,7 +10,7 @@ const { MessageFlags } = Discord;
 
 const flags = MessageFlags.Ephemeral;
 
-const SLOTS = ["twohand", "mainhand", "offhand", "head", "shoulders", "chest", "hands", "legs"];
+const SLOTS = ["twohand", "mainhand", "offhand", "head", "shoulders", "chest", "hands", "legs", "feet"];
 
 const CONFLICTS = {
   twohand: ["twohand", "mainhand", "offhand"],
@@ -84,7 +84,8 @@ export const equip = async (interaction) => {
   const piece = await Models.one(options.getInteger("item"), user.id);
   if (!piece) return interaction.reply({ content: text.missing, flags });
   if (!piece.slot) return interaction.reply({ content: Strings.inject(text.unwearable, { item: piece.title }), flags });
-  if (Number(piece.equipped)) return interaction.reply({ content: Strings.inject(text.already, { item: piece.title }), flags });
+  if (Number(piece.equipped))
+    return interaction.reply({ content: Strings.inject(text.already, { item: piece.title }), flags });
 
   const items = await Models.list(user.id);
   const removed = items.filter(({ equipped, slot }) => Number(equipped) && clashes(piece.slot).includes(slot));
@@ -118,7 +119,10 @@ export const suggest = async (interaction, equipped) => {
   const text = frame(interaction);
 
   const items = await Models.search(user.id, options.getFocused(), equipped);
-  const choices = items.map(({ id, title, slot }) => ({ name: `${title} · ${text.slots[slot]}`.slice(0, 100), value: Number(id) }));
+  const choices = items.map(({ id, title, slot }) => ({
+    name: `${title} · ${text.slots[slot]}`.slice(0, 100),
+    value: Number(id)
+  }));
 
   await interaction.respond(choices);
 };

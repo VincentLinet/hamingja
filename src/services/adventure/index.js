@@ -6,6 +6,7 @@ import * as Participants from "@/models/adventure/participant";
 import * as Stock from "@/models/adventure/stock";
 import * as Queue from "@/models/adventure/queue";
 import * as Members from "@/models/user/adventure";
+import * as Pieces from "@/models/user/inventory";
 import * as Thing from "@/services/thing";
 import * as Errors from "@/core/errors";
 import * as Random from "@/libs/random";
@@ -50,6 +51,7 @@ const gather = async (id, locale) => {
   const bonuses = await Events.bonuses(reference);
   const rewards = await Events.rewards(reference);
   const participants = await Participants.list(id);
+  const found = await Pieces.found(id);
   const jobs = await Job.list(locale);
   const roles = await Job.list("english");
   const level = tier(event.level);
@@ -61,6 +63,7 @@ const gather = async (id, locale) => {
     bonuses,
     rewards,
     participants,
+    found,
     jobs,
     roles,
     level,
@@ -154,11 +157,28 @@ export const trigger = async (client, chosen) => {
   return id;
 };
 
+const remove = Errors.guard((channel, message) => channel.messages.delete(message));
+
+const repost = async (client) => {
+  const channel = await client.channels.fetch(FESTIVAL);
+  const sagas = await Sagas.majors();
+  for (const { id } of sagas) {
+    const { message } = await Sagas.one(id);
+    const posted = await channel.send(await render(id, Locale.of(FESTIVAL)));
+    await Sagas.attach(id, posted.id);
+    if (message) await remove(channel, message);
+  }
+  return sagas.length;
+};
+
 export const summon = async (interaction) => {
   const { client, options, channelId } = interaction;
   const { Frame } = Text.load(Locale.of(channelId));
 
   await interaction.deferReply({ flags });
+
+  if (options.getBoolean("repost"))
+    return interaction.editReply((await repost(client)) ? Frame.reposted : Frame.unposted);
 
   const id = await trigger(client, options.getInteger("event"));
   await interaction.editReply(id ? Frame.summoned : Frame.missing);
@@ -254,6 +274,20 @@ const reward = async (context, amount) => {
   for (const [given, users] of groups) await Members.increase(users, given);
 };
 
+const strongest = (participants) =>
+  participants.reduce((best, one) => (Number(one.power) > Number(best.power) ? one : best));
+
+const drop = async ({ event, participants, saga }) => {
+  const loot = await Events.loot(event.id);
+  for (const { id, rarity, chance } of loot) {
+    if (Math.random() >= Number(chance)) continue;
+    const legendary = rarity === "legendary";
+    if (legendary && !(await Pieces.claim(id))) continue;
+    const { user } = legendary ? strongest(participants) : pick(participants);
+    await Pieces.give(user, id, saga.id);
+  }
+};
+
 export const close = async (client, id) => {
   clearTimeout(timers.get(Number(id)));
   timers.delete(Number(id));
@@ -271,6 +305,7 @@ export const close = async (client, id) => {
   await reward(context, earned({ status: success ? "success" : "failure" }, level));
   if (Party.major(context)) await Participants.settle(id);
 
+  if (success) await drop(context);
   if (success && rewards.length) await Stock.add(rewards.map(({ id, quantity }) => [id, quantity]));
   if (success && event.followup) await Queue.push(event.followup);
   if (success && event.building && !Number(event.automatic)) await Thing.complete(event.building);
