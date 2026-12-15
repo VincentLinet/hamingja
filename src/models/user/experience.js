@@ -16,13 +16,14 @@ export const get = async (id) =>
       FROM user
       WHERE id = ${id};`.execute(([{ experience }]) => experience);
 
-export const leaderboard = async (id) =>
+export const leaderboard = async (id, excluded) =>
   sql`SELECT rank
     FROM (
         SELECT
             id,
             DENSE_RANK() OVER (ORDER BY experience + adventure DESC) AS rank
         FROM user
+        WHERE id NOT IN (${excluded})
     ) ranked
     WHERE id = ${id};`.execute(([{ rank }]) => rank);
 

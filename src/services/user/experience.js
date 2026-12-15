@@ -14,7 +14,11 @@ const { experience } = config;
 
 const { MessageFlags } = Discord;
 
-const { IMMORTALS } = process.env;
+const { IMMORTALS, CACTI } = process.env;
+
+const excluded = IMMORTALS?.split(",").filter((id) => id !== CACTI) ?? [];
+
+const immortals = excluded.length ? excluded : [""];
 
 const image = () => 5;
 const emoji = () => 1;
@@ -36,9 +40,7 @@ export const get = (id) => {
   return Models.get(id);
 };
 
-export const leaderboard = (id) => {
-  return Models.leaderboard(id);
-};
+export const leaderboard = (id) => (excluded.includes(id) ? 1 : Models.leaderboard(id, immortals));
 
 const outranks = (member, ranks, target) =>
   ranks.findLastIndex((rank) => member.roles.cache.has(rank)) >= ranks.indexOf(target);
