@@ -28,7 +28,7 @@ const { MessageFlags } = Discord;
 
 const { FESTIVAL, GUILD } = process.env;
 
-const { adventure } = config;
+const { adventure, thing } = config;
 const { duration, consolation, variance, levels, major } = adventure;
 
 const flags = MessageFlags.Ephemeral;
@@ -82,11 +82,14 @@ const outcome = (context, text) => {
   return event.failure || pick(text.Failure);
 };
 
+const earned = (saga, level) =>
+  saga.status === "success" ? level.adventure : Math.floor(level.adventure * consolation);
+
 const render = async (id, locale, translated = false) => {
   const context = await gather(id, locale);
   const text = Text.themed(locale, context.event.kind);
   const { saga, level, event } = context;
-  const reward = saga.status === "success" ? level.adventure : Math.floor(level.adventure * consolation);
+  const reward = earned(saga, level);
 
   return Template.saga({
     ...context,
@@ -107,7 +110,22 @@ const publish = async (client, id) => {
 };
 
 const schedule = (client, id, delay) => {
+  if (delay === null) return;
   timers.set(Number(id), setTimeout(Errors.guard(close), delay, client, id));
+};
+
+const span = async (event) => {
+  if (event.duration) return event.duration * 1e3;
+  if (Number(event.automatic)) return duration;
+  if (!event.building) return major.duration;
+  if (Number(event.building) === thing.wall) return major.duration * (await Thing.times(event.building));
+  return null;
+};
+
+const strength = (event, length) => {
+  const { power } = tier(event.level);
+  if (Number(event.automatic)) return power;
+  return (power * major.crowd * (length ?? major.build)) / (major.tick * major.share);
 };
 
 const next = async () => {
@@ -122,12 +140,9 @@ export const trigger = async (client, chosen) => {
   const event = chosen ? await Events.one(chosen) : await next();
   if (!event) return Errors.warning("No adventure event is available.");
 
-  const power = Random.around(tier(event.level).power, variance);
-
-  const construction = event.building && !Number(event.automatic);
-  const days = construction ? await Thing.times(event.building) : 1;
-  const length = event.duration ? event.duration * 1e3 : Number(event.automatic) ? duration : major.duration * days;
-  const id = await Sagas.open(event.id, power, length / 1e3);
+  const length = await span(event);
+  const power = Random.around(strength(event, length), variance);
+  const id = await Sagas.open(event.id, power, length === null ? null : length / 1e3);
   await Events.count(event.id);
   schedule(client, id, length);
 
@@ -177,7 +192,7 @@ export const join = async (interaction) => {
   const [, , id, locale] = customId.split(":");
   const saga = await Sagas.one(id);
   const { Frame: Closed } = Text.load(locale);
-  if (saga?.status !== "open" || Number(saga.remaining) <= 0)
+  if (saga?.status !== "open" || (saga.closes && Number(saga.remaining) <= 0))
     return interaction.reply({ content: Closed.closed, flags });
 
   const { kind, automatic } = await Events.one(saga.event);
@@ -230,7 +245,17 @@ const promote = async (client, before) => {
   }
 };
 
+const reward = async (context, amount) => {
+  const groups = new Map();
+  for (const [user, share] of Party.shares(context)) {
+    const given = Math.round(amount * share);
+    if (given) groups.set(given, [...(groups.get(given) ?? []), user]);
+  }
+  for (const [given, users] of groups) await Members.increase(users, given);
+};
+
 export const close = async (client, id) => {
+  clearTimeout(timers.get(Number(id)));
   timers.delete(Number(id));
 
   const context = await gather(id, Locale.of(FESTIVAL));
@@ -241,11 +266,10 @@ export const close = async (client, id) => {
   if (!settled) return;
 
   const ids = participants.map(({ user }) => user);
-  const amount = success ? level.adventure : Math.floor(level.adventure * consolation);
-
   const before = await Promise.all(ids.map(async (id) => ({ id, rank: await User.rank(id) })));
 
-  if (ids.length && amount) await Members.increase(ids, amount);
+  await reward(context, earned({ status: success ? "success" : "failure" }, level));
+  if (Party.major(context)) await Participants.settle(id);
 
   if (success && rewards.length) await Stock.add(rewards.map(({ id, quantity }) => [id, quantity]));
   if (success && event.followup) await Queue.push(event.followup);
@@ -253,6 +277,23 @@ export const close = async (client, id) => {
 
   await publish(client, id);
   await promote(client, before);
+};
+
+const work = async (client, { id, event, building, power, progress }) => {
+  const participants = (await Participants.list(id)).filter(({ present }) => Number(present));
+  const requirements = await Events.requirements(event);
+  if (!participants.length || Party.missing(requirements, participants).length) return;
+
+  const gained = Party.total(participants);
+  await Sagas.advance(id, gained);
+
+  if (building && Number(progress) + gained >= Number(power) * major.share) return close(client, id);
+  await publish(client, id);
+};
+
+export const advance = async (client) => {
+  const sagas = await Sagas.majors();
+  for (const saga of sagas) await work(client, saga);
 };
 
 export const resume = async (client) => {

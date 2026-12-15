@@ -80,13 +80,21 @@ const components = (context) => {
   return list.length ? [new Discord.ActionRowBuilder().addComponents(list)] : [];
 };
 
+const percent = (context) => `${Math.min(Math.floor(Party.ratio(context) * 100), 100)} %`;
+
 const open = (context, text) => {
   const { saga, event, participants } = context;
   const roles = classes({ ...context, text });
+  const major = Party.major(context);
 
   return [
     { name: text.fields.level, value: difficulty(event, text), inline: true },
-    { name: text.fields.departure, value: `<t:${saga.deadline}:R>`, inline: true },
+    {
+      name: major ? text.fields.end : text.fields.departure,
+      value: saga.deadline ? `<t:${saga.deadline}:R>` : text.endless,
+      inline: true
+    },
+    ...(major ? [{ name: text.fields.progress, value: percent(context), inline: true }] : []),
     ...(roles ? [{ name: text.fields.classes, value: roles }] : []),
     {
       name: text.fields.company,
@@ -100,7 +108,8 @@ const resolved = (context, text) => {
   const names = participants.map(({ user }) => `<@${user}>`).join(" ");
   const count = Strings.inject(text.count, { count: participants.length });
   const loot = rewards.map(({ title, quantity }) => Strings.inject(text.item, { item: title, quantity })).join("\n");
-  const strength = Strings.inject(text.strength, { total: Party.total(participants), required: saga.power });
+  const strength = Strings.inject(text.strength, { total: Party.strength(context), required: saga.power });
+  const earned = Party.major(context) ? text.share : text.adventure;
 
   return [
     { name: text.fields.level, value: difficulty(event, text), inline: true },
@@ -108,7 +117,7 @@ const resolved = (context, text) => {
     { name: text.fields.company, value: names ? Message.field(names, count) : text.nobody },
     ...(saga.status === "success" && loot ? [{ name: text.fields.loot, value: loot }] : []),
     ...(participants.length && reward
-      ? [{ name: text.fields.adventure, value: Strings.inject(text.adventure, { amount: reward }) }]
+      ? [{ name: text.fields.adventure, value: Strings.inject(earned, { amount: reward }) }]
       : [])
   ];
 };

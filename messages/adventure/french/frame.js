@@ -14,6 +14,8 @@ export default {
   fields: {
     level: "Difficulté",
     departure: "Départ",
+    end: "Fin",
+    progress: "Avancement",
     classes: "Classes",
     company: "Compagnie",
     strength: "Force",
@@ -26,6 +28,8 @@ export default {
   count: "%count compagnons",
   strength: "%total / %required",
   adventure: "+%amount d'aventure pour chaque compagnon",
+  share: "Jusqu'à +%amount d'aventure, selon le temps donné par chaque compagnon",
+  endless: "Quand il sera debout",
   nobody: "Personne n'a répondu.",
   item: "%item ×%quantity",
   gauge: [

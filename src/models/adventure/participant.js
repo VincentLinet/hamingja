@@ -5,20 +5,30 @@ export const join = async (saga, user, job, power) =>
     VALUES (${saga}, ${user}, ${job}, ${power}, NOW())
     ON DUPLICATE KEY UPDATE since = IF(since IS NULL, NOW(), since);`.execute(({ affectedRows }) => affectedRows > 0);
 
-const SPENT = sql`GREATEST(TIMESTAMPDIFF(SECOND, saga_participant.since, LEAST(NOW(), saga.closes)), 0)`;
+const SPENT = sql`IF(since IS NULL, 0, GREATEST(TIMESTAMPDIFF(SECOND, since, NOW()), 0))`;
 
 export const leave = async (saga, user) =>
   sql`UPDATE saga_participant
-    JOIN saga ON saga.id = saga_participant.saga
-    SET saga_participant.served = saga_participant.served +`
+    SET served = served +`
     .append(SPENT)
     .append(
-      sql`, saga_participant.since = NULL
-    WHERE saga_participant.saga = ${saga}
-      AND saga_participant.user = ${user}
-      AND saga_participant.since IS NOT NULL;`
+      sql`, since = NULL
+    WHERE saga = ${saga}
+      AND user = ${user}
+      AND since IS NOT NULL;`
     )
     .execute(({ affectedRows }) => affectedRows === 1);
+
+export const settle = async (saga) =>
+  sql`UPDATE saga_participant
+    SET served = served +`
+    .append(SPENT)
+    .append(
+      sql`, since = NULL
+    WHERE saga = ${saga}
+      AND since IS NOT NULL;`
+    )
+    .execute();
 
 export const engaged = async (user) =>
   sql`SELECT saga.id, event.id AS event, event.title
@@ -31,28 +41,11 @@ export const engaged = async (user) =>
       AND event.automatic = 0;`.execute();
 
 export const list = async (saga) =>
-  sql`SELECT
-      saga_participant.saga,
-      saga_participant.user,
-      saga_participant.job,
-      saga_participant.since IS NOT NULL AS present,
-      IF(
-        event.automatic = 1,
-        saga_participant.power,
-        ROUND(
-          saga_participant.power * LEAST(
-            (saga_participant.served + IF(saga_participant.since IS NULL, 0,`
+  sql`SELECT saga, user, job, power, since IS NOT NULL AS present, served +`
     .append(SPENT)
     .append(
-      sql`+ GREATEST(TIMESTAMPDIFF(SECOND, GREATEST(NOW(), saga_participant.since), saga.closes), 0)))
-              / GREATEST(TIMESTAMPDIFF(SECOND, saga.opened, saga.closes), 1),
-            1
-          )
-        )
-      ) AS power
+      sql`AS presence
     FROM saga_participant
-    JOIN saga ON saga.id = saga_participant.saga
-    JOIN event ON event.id = saga.event
-    WHERE saga_participant.saga = ${saga};`
+    WHERE saga = ${saga};`
     )
     .execute();

@@ -11,7 +11,6 @@ import * as Thing from "@/services/thing";
 const { adventure } = config;
 const { major } = adventure;
 
-const EVERY = 6e5;
 const YEAR = 300 * 864e5;
 
 const due = async (id) => {
@@ -28,6 +27,7 @@ const daily = async (client, { today, hour }) => {
   if (hour < major.hour) return;
   const opened = await Sagas.opened();
   if (opened && Sky.day(opened) === today) return;
+  if (await Sagas.running()) return;
 
   const majors = await Queue.majors();
   const ready = await Promise.all(majors.map(Thing.ready));
@@ -40,6 +40,7 @@ const daily = async (client, { today, hour }) => {
 
 const tick = Errors.guard(async (client) => {
   const sky = Sky.of();
+  await Adventure.advance(client);
   await seasonal(client, sky);
   await daily(client, sky);
   await Thing.convene(client);
@@ -47,5 +48,5 @@ const tick = Errors.guard(async (client) => {
 
 export const watch = async (client) => {
   await tick(client);
-  setTimeout(watch, EVERY, client);
+  setTimeout(watch, major.tick, client);
 };
