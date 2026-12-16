@@ -35,6 +35,7 @@ export default {
   adventure: {
     wild: 0.2,
     shares: { night: 0.35, yule: 0.5 },
+    wear: { kinds: ["battle", "hunt", "voyage"], success: 0.05, failure: 0.1 },
     major: { hour: 20, duration: 864e5, tick: 6e5, share: 240, crowd: 2, build: 6048e5 },
     threshold: 400,
     spread: 0.25,

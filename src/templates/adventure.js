@@ -103,8 +103,15 @@ const open = (context, text) => {
   ];
 };
 
+const GEAR = { twohand: "weapon", mainhand: "weapon", offhand: "shield", chest: "body", shoulders: "body" };
+
+const lost = (event, text, { slot, ...injections }) => {
+  const lines = text.broken[event.kind] ?? text.broken.battle;
+  return Strings.inject(lines[GEAR[slot] ?? slot], injections);
+};
+
 const resolved = (context, text) => {
-  const { saga, event, participants, rewards, reward, found } = context;
+  const { saga, event, participants, rewards, reward, found, broken } = context;
   const names = participants.map(({ user }) => `<@${user}>`).join(" ");
   const count = Strings.inject(text.count, { count: participants.length });
   const loot = rewards.map(({ title, quantity }) => Strings.inject(text.item, { item: title, quantity })).join("\n");
@@ -122,6 +129,16 @@ const resolved = (context, text) => {
             name: text.fields.found,
             value: found
               .map(({ user, title }) => Strings.inject(text.found, { member: `<@${user}>`, item: title }))
+              .join("\n")
+          }
+        ]
+      : []),
+    ...(broken.length
+      ? [
+          {
+            name: text.fields.broken,
+            value: broken
+              .map(({ user, title, slot }) => lost(event, text, { member: `<@${user}>`, item: title, slot }))
               .join("\n")
           }
         ]

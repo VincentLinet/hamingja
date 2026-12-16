@@ -1,14 +1,14 @@
 import sql from "@/libs/database/sql";
 
 export const list = async (user) =>
-  sql`SELECT inventory.id, inventory.equipped, item.title, item.power, item.slot
+  sql`SELECT inventory.id, inventory.item, inventory.equipped, inventory.borrowed, item.title, item.power, item.slot
     FROM inventory
     JOIN item ON item.id = inventory.item
     WHERE inventory.user = ${user}
     ORDER BY item.id, inventory.id;`.execute();
 
 export const one = async (id, user) =>
-  sql`SELECT inventory.id, inventory.equipped, item.title, item.power, item.slot
+  sql`SELECT inventory.id, inventory.item, inventory.equipped, inventory.borrowed, item.title, item.power, item.slot
     FROM inventory
     JOIN item ON item.id = inventory.item
     WHERE inventory.id = ${id}
@@ -53,6 +53,12 @@ export const wear = async (id, user, equipped) =>
     WHERE id = ${id}
       AND user = ${user};`.execute();
 
+export const borrow = async (user, item) =>
+  sql`INSERT INTO inventory (user, item, equipped, borrowed)
+    VALUES (${user}, ${item}, 1, 1);`.execute();
+
+export const release = async (ids) => sql`DELETE FROM inventory WHERE id IN (${ids});`.execute();
+
 export const give = async (user, item, saga) =>
   sql`INSERT INTO inventory (user, item, equipped, saga)
     VALUES (${user}, ${item}, 0, ${saga});`.execute();
@@ -62,6 +68,26 @@ export const claim = async (item) =>
     SET looted = NOW()
     WHERE id = ${item}
       AND looted IS NULL;`.execute(({ affectedRows }) => affectedRows === 1);
+
+export const breakable = async (user) =>
+  sql`SELECT inventory.id, inventory.item
+    FROM inventory
+    JOIN item ON item.id = inventory.item
+    WHERE inventory.user = ${user}
+      AND inventory.equipped = 1
+      AND item.rarity = 'common';`.execute();
+
+export const shatter = async ({ id, item }, user, saga) => {
+  await sql`DELETE FROM inventory WHERE id = ${id};`.execute();
+  await sql`INSERT INTO breakage (saga, user, item) VALUES (${saga}, ${user}, ${item});`.execute();
+};
+
+export const broken = async (saga) =>
+  sql`SELECT breakage.user, item.title, item.slot
+    FROM breakage
+    JOIN item ON item.id = breakage.item
+    WHERE breakage.saga = ${saga}
+    ORDER BY breakage.id;`.execute();
 
 export const found = async (saga) =>
   sql`SELECT inventory.user, item.title

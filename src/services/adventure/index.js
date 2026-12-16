@@ -30,7 +30,7 @@ const { MessageFlags } = Discord;
 const { FESTIVAL, GUILD } = process.env;
 
 const { adventure, thing } = config;
-const { duration, consolation, variance, levels, major } = adventure;
+const { duration, consolation, variance, levels, major, wear } = adventure;
 
 const flags = MessageFlags.Ephemeral;
 
@@ -52,6 +52,7 @@ const gather = async (id, locale) => {
   const rewards = await Events.rewards(reference);
   const participants = await Participants.list(id);
   const found = await Pieces.found(id);
+  const broken = await Pieces.broken(id);
   const jobs = await Job.list(locale);
   const roles = await Job.list("english");
   const level = tier(event.level);
@@ -64,6 +65,7 @@ const gather = async (id, locale) => {
     rewards,
     participants,
     found,
+    broken,
     jobs,
     roles,
     level,
@@ -288,6 +290,16 @@ const drop = async ({ event, participants, saga }) => {
   }
 };
 
+const breakage = async ({ event, participants, saga }, success) => {
+  if (!wear.kinds.includes(event.kind)) return;
+  const chance = success ? wear.success : wear.failure;
+  for (const { user } of participants) {
+    if (Math.random() >= chance) continue;
+    const pieces = await Pieces.breakable(user);
+    if (pieces.length) await Pieces.shatter(pick(pieces), user, saga.id);
+  }
+};
+
 export const close = async (client, id) => {
   clearTimeout(timers.get(Number(id)));
   timers.delete(Number(id));
@@ -306,6 +318,7 @@ export const close = async (client, id) => {
   if (Party.major(context)) await Participants.settle(id);
 
   if (success) await drop(context);
+  await breakage(context, success);
   if (success && rewards.length) await Stock.add(rewards.map(({ id, quantity }) => [id, quantity]));
   if (success && event.followup) await Queue.push(event.followup);
   if (success && event.building && !Number(event.automatic)) await Thing.complete(event.building);

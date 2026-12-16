@@ -22,6 +22,7 @@ export default {
     strength: "Strength",
     loot: "For the Clan",
     found: "Found",
+    broken: "Lost gear",
     adventure: "Adventure"
   },
   levels: { 6: "Heroic", 7: "Legendary" },
@@ -35,6 +36,38 @@ export default {
   nobody: "Nobody answered.",
   item: "%item ×%quantity",
   found: "%member found **%item**",
+  broken: {
+    battle: {
+      weapon: "%member loses **%item**, shattered against an enemy shield.",
+      shield: "%member loses **%item**, split by an axe blow.",
+      head: "%member loses **%item** to a blow that rang like a bell.",
+      body: "%member loses **%item**, torn through by enemy blades.",
+      hands: "%member loses **%item** in the crush of the shield wall.",
+      legs: "%member loses **%item**, ripped by a spear thrust.",
+      feet: "%member loses **%item** in the mud and blood of the field.",
+      accessory: "%member loses **%item**, torn away in the fight."
+    },
+    hunt: {
+      weapon: "%member loses **%item**, broken in the beast's charge.",
+      shield: "%member loses **%item**, crushed by a boar's tusks.",
+      head: "%member loses **%item** to a low branch in the chase.",
+      body: "%member loses **%item**, clawed through by the quarry.",
+      hands: "%member loses **%item** on thorns and antlers.",
+      legs: "%member loses **%item**, ripped on the brambles of the chase.",
+      feet: "%member loses **%item** in a bog during the chase.",
+      accessory: "%member loses **%item** somewhere in the undergrowth."
+    },
+    voyage: {
+      weapon: "%member loses **%item** overboard in a heavy swell.",
+      shield: "%member loses **%item**, torn from the rail by a wave.",
+      head: "%member loses **%item** to a gust that sweeps it into the waves.",
+      body: "%member loses **%item**, rotted through by salt and rain.",
+      hands: "%member loses **%item**, worn through on the oars.",
+      legs: "%member loses **%item** on the rough rowing benches.",
+      feet: "%member loses **%item** while wading ashore.",
+      accessory: "%member loses **%item** to the deep."
+    }
+  },
   gauge: [
     { ratio: 0, line: "Only a handful of hands for the task." },
     { ratio: 0.25, line: "The company grows, but the task is larger still." },
@@ -56,6 +89,11 @@ export default {
     already: "You already wear **%item**.",
     unwearable: "**%item** cannot be worn.",
     missing: "That item is not in your pack.",
+    borrowed: "You take **%item** from the Clan stores and put it on (%slot).",
+    returned: "Returned to the Clan stores: %items.",
+    restored: "You take off **%item** and return it to the Clan stores.",
+    gone: "The Clan stores no longer hold that piece.",
+    stores: "Clan stores",
     slots: {
       twohand: "Two hands",
       mainhand: "Main hand",

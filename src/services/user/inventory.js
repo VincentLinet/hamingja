@@ -1,6 +1,7 @@
 import * as Discord from "discord.js";
 
 import * as Models from "@/models/user/inventory";
+import * as Stock from "@/models/adventure/stock";
 import * as Locale from "@/services/locale";
 import * as Strings from "@/services/strings";
 import * as Base from "@/templates/base";
@@ -77,25 +78,46 @@ export const show = async (interaction) => {
   });
 };
 
+const lent = ({ borrowed }) => Number(borrowed);
+
+const restore = async (pieces) => {
+  if (!pieces.length) return;
+  await Models.release(pieces.map(({ id }) => id));
+  await Stock.add(pieces.map(({ item }) => [item, 1]));
+};
+
+const names = (pieces) => pieces.map(({ title }) => title).join(", ");
+
+const choose = (choice, user) => (choice < 0 ? Stock.piece(-choice) : Models.one(choice, user));
+
 export const equip = async (interaction) => {
   const { user, options } = interaction;
   const text = frame(interaction);
+  const choice = options.getInteger("item");
+  const stored = choice < 0;
 
-  const piece = await Models.one(options.getInteger("item"), user.id);
-  if (!piece) return interaction.reply({ content: text.missing, flags });
+  const piece = await choose(choice, user.id);
+  if (!piece) return interaction.reply({ content: stored ? text.gone : text.missing, flags });
   if (!piece.slot) return interaction.reply({ content: Strings.inject(text.unwearable, { item: piece.title }), flags });
   if (Number(piece.equipped))
     return interaction.reply({ content: Strings.inject(text.already, { item: piece.title }), flags });
+  if (stored && !(await Stock.take(piece.item))) return interaction.reply({ content: text.gone, flags });
 
   const items = await Models.list(user.id);
   const removed = items.filter(({ equipped, slot }) => Number(equipped) && clashes(piece.slot).includes(slot));
+  const returned = removed.filter(lent);
+  const kept = removed.filter((removal) => !lent(removal));
 
-  if (removed.length) await Models.vacate(user.id, clashes(piece.slot));
-  await Models.wear(piece.id, user.id, 1);
+  await restore(returned);
+  if (kept.length) await Models.vacate(user.id, clashes(piece.slot));
+  if (stored) await Models.borrow(user.id, piece.item);
+  else await Models.wear(piece.id, user.id, 1);
 
+  const slot = text.slots[piece.slot].toLowerCase();
   const content = [
-    Strings.inject(text.equipped, { item: piece.title, slot: text.slots[piece.slot].toLowerCase() }),
-    removed.length && Strings.inject(text.removed, { items: removed.map(({ title }) => title).join(", ") })
+    Strings.inject(stored ? text.borrowed : text.equipped, { item: piece.title, slot }),
+    kept.length && Strings.inject(text.removed, { items: names(kept) }),
+    returned.length && Strings.inject(text.returned, { items: names(returned) })
   ]
     .filter(Boolean)
     .join("\n");
@@ -110,19 +132,31 @@ export const unequip = async (interaction) => {
   const piece = await Models.one(options.getInteger("item"), user.id);
   if (!piece || !Number(piece.equipped)) return interaction.reply({ content: text.missing, flags });
 
-  await Models.wear(piece.id, user.id, 0);
-  await interaction.reply({ content: Strings.inject(text.unequipped, { item: piece.title }), flags });
+  if (lent(piece)) await restore([piece]);
+  else await Models.wear(piece.id, user.id, 0);
+
+  const content = Strings.inject(lent(piece) ? text.restored : text.unequipped, { item: piece.title });
+  await interaction.reply({ content, flags });
 };
+
+const option =
+  (text, label) =>
+  ({ id, title, slot }) => ({
+    name: [title, text.slots[slot], label].filter(Boolean).join(" · ").slice(0, 100),
+    value: Number(id)
+  });
 
 export const suggest = async (interaction, equipped) => {
   const { user, options } = interaction;
   const text = frame(interaction);
+  const query = options.getFocused();
 
-  const items = await Models.search(user.id, options.getFocused(), equipped);
-  const choices = items.map(({ id, title, slot }) => ({
-    name: `${title} · ${text.slots[slot]}`.slice(0, 100),
-    value: Number(id)
-  }));
+  const items = await Models.search(user.id, query, equipped);
+  const stored = equipped ? [] : await Stock.gear(query);
+  const choices = [
+    ...items.map(option(text)),
+    ...stored.map(({ id, ...piece }) => option(text, text.stores)({ ...piece, id: -id }))
+  ];
 
-  await interaction.respond(choices);
+  await interaction.respond(choices.slice(0, 25));
 };

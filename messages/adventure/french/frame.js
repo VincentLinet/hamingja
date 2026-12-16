@@ -23,6 +23,7 @@ export default {
     strength: "Force",
     loot: "Pour le Clan",
     found: "Trouvé",
+    broken: "Équipement perdu",
     adventure: "Aventure"
   },
   levels: { 6: "Héroïque", 7: "Légendaire" },
@@ -36,6 +37,38 @@ export default {
   nobody: "Personne n'a répondu.",
   item: "%item ×%quantity",
   found: "%member a trouvé **%item**",
+  broken: {
+    battle: {
+      weapon: "%member perd **%item** contre un bouclier ennemi, et rien n'en reste.",
+      shield: "%member perd **%item** sous un coup de hache.",
+      head: "%member perd **%item** sous un coup qui sonne comme une cloche.",
+      body: "%member perd **%item** sous les lames ennemies.",
+      hands: "%member perd **%item** dans la presse du mur de boucliers.",
+      legs: "%member perd **%item** sous un coup de lance.",
+      feet: "%member perd **%item** dans la boue et le sang du champ de bataille.",
+      accessory: "%member perd **%item** dans la mêlée."
+    },
+    hunt: {
+      weapon: "%member perd **%item** dans la charge de la bête.",
+      shield: "%member perd **%item** sous les défenses d'un sanglier.",
+      head: "%member perd **%item** contre une branche basse, en pleine poursuite.",
+      body: "%member perd **%item** sous les griffes de la proie.",
+      hands: "%member perd **%item** dans les ronces et les bois du cerf.",
+      legs: "%member perd **%item** dans les ronces de la traque.",
+      feet: "%member perd **%item** dans une tourbière, en pleine traque.",
+      accessory: "%member perd **%item** quelque part dans les fourrés."
+    },
+    voyage: {
+      weapon: "%member perd **%item** par-dessus bord, dans une forte houle.",
+      shield: "%member perd **%item** : une vague l'arrache du plat-bord.",
+      head: "%member perd **%item** : une rafale l'emporte dans les vagues.",
+      body: "%member perd **%item** au sel et à la pluie.",
+      hands: "%member perd **%item** à force de ramer.",
+      legs: "%member perd **%item** sur les rudes bancs de nage.",
+      feet: "%member perd **%item** en pataugeant jusqu'au rivage.",
+      accessory: "%member perd **%item** au fond de l'eau."
+    }
+  },
   gauge: [
     { ratio: 0, line: "Seule une poignée de mains pour la tâche." },
     { ratio: 0.25, line: "La compagnie grandit, mais la tâche est plus grande encore." },
@@ -57,6 +90,11 @@ export default {
     already: "Tu portes déjà **%item**.",
     unwearable: "**%item** ne peut pas être porté.",
     missing: "Cet objet n'est pas dans ton sac.",
+    borrowed: "Tu prends **%item** dans les réserves du Clan et t'en équipes (%slot).",
+    returned: "Rendu aux réserves du Clan : %items.",
+    restored: "Tu retires **%item** et le rends aux réserves du Clan.",
+    gone: "Les réserves du Clan n'ont plus cette pièce.",
+    stores: "Réserves du Clan",
     slots: {
       twohand: "Deux mains",
       mainhand: "Main principale",

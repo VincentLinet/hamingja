@@ -13,3 +13,26 @@ export const list = async () =>
     JOIN item ON item.id = stock.item
     WHERE stock.quantity > 0
     ORDER BY item.id;`.execute();
+
+export const piece = async (item) =>
+  sql`SELECT item.id AS item, item.title, item.slot
+    FROM stock
+    JOIN item ON item.id = stock.item
+    WHERE stock.item = ${item}
+      AND stock.quantity > 0;`.execute(([piece]) => piece);
+
+export const gear = async (query) =>
+  sql`SELECT item.id, item.title, item.slot
+    FROM stock
+    JOIN item ON item.id = stock.item
+    WHERE stock.quantity > 0
+      AND item.slot IS NOT NULL
+      AND item.title LIKE ${`%${query}%`}
+    ORDER BY item.title
+    LIMIT 25;`.execute();
+
+export const take = async (item) =>
+  sql`UPDATE stock
+    SET quantity = quantity - 1
+    WHERE item = ${item}
+      AND quantity > 0;`.execute(({ affectedRows }) => affectedRows === 1);

@@ -4,7 +4,7 @@ import * as Inventory from "@/services/user/inventory";
 
 const data = new Discord.SlashCommandBuilder()
   .setName("equip")
-  .setDescription("Wear an item from your pack.")
+  .setDescription("Wear an item from your pack or from the Clan stores.")
   .setContexts(
     Discord.InteractionContextType.Guild,
     Discord.InteractionContextType.BotDM,
