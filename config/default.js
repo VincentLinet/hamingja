@@ -16,7 +16,6 @@ export default {
     choice: "1492993796286447686",
     change: 12096e5
   },
-  guide: "https://edda.eihwarclan.fr",
   land: {
     rank: "Thane",
     hall: 101

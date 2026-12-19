@@ -7,3 +7,5 @@ export { default as withdrawal } from "./withdrawal";
 export { default as join } from "./join";
 export { default as mute } from "./mute";
 export { default as voice } from "./voice";
+export { default as reaction } from "./reaction";
+export { default as retraction } from "./retraction";

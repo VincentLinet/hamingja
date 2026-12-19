@@ -6,15 +6,24 @@ import * as Commands from "@/commands";
 import * as Events from "@/events";
 
 const { GatewayIntentBits, Partials } = Discord;
-const { Guilds, GuildMembers, GuildMessages, GuildPresences, MessageContent, GuildVoiceStates } = GatewayIntentBits;
+const { Guilds, GuildMembers, GuildMessages, GuildPresences, MessageContent, GuildVoiceStates, GuildMessageReactions } =
+  GatewayIntentBits;
 const { GlobalFonts } = Canvas;
 
 GlobalFonts.registerFromPath("assets/fonts/NotoSans-Regular.ttf", "NotoSans");
 GlobalFonts.registerFromPath("assets/fonts/NotoSans-Bold.ttf", "NotoSansBold");
 GlobalFonts.registerFromPath("assets/fonts/NotoSans-ExtraBold.ttf", "NotoSansExtraBold");
 
-const intents = [Guilds, GuildMembers, GuildMessages, GuildPresences, MessageContent, GuildVoiceStates];
-const partials = [Partials.Message, Partials.Channel];
+const intents = [
+  Guilds,
+  GuildMembers,
+  GuildMessages,
+  GuildPresences,
+  MessageContent,
+  GuildVoiceStates,
+  GuildMessageReactions
+];
+const partials = [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User];
 const Client = new Discord.Client({ intents, partials });
 
 Client.commands = new Discord.Collection();
