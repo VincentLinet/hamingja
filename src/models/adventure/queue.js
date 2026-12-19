@@ -26,6 +26,9 @@ export const next = async () =>
 
 export const remove = async (id) => sql`DELETE FROM queue WHERE id = ${id};`.execute();
 
+export const take = async (event) =>
+  sql`DELETE FROM queue WHERE event = ${event} ORDER BY position, id LIMIT 1;`.execute();
+
 export const majors = async () =>
   sql`SELECT queue.id, queue.event, event.building
     FROM queue

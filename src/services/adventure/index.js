@@ -353,6 +353,29 @@ export const close = async (client, id) => {
   await promote(client, before);
 };
 
+export const launch = async (client, event) => {
+  const id = await trigger(client, event);
+  if (id) await Queue.take(event);
+};
+
+export const cancel = async (client, id) => {
+  const saga = await Sagas.one(id);
+  if (saga?.status !== "open") return;
+
+  clearTimeout(timers.get(Number(id)));
+  timers.delete(Number(id));
+
+  const event = await Events.one(saga.event);
+  if (!(await Sagas.remove(id))) return;
+  await Events.uncount(event.id);
+  if (Wall.trial(event)) await Wall.release();
+  if (!Number(event.automatic) && !event.season && !(await Queue.waiting(event.id))) await Queue.push(event.id);
+
+  if (!saga.message) return;
+  const channel = await client.channels.fetch(Route.of(event));
+  await remove(channel, saga.message);
+};
+
 const work = async (client, { id, event, building, power, progress }) => {
   const participants = (await Participants.list(id)).filter(({ present }) => Number(present));
   const requirements = await Events.requirements(event);

@@ -76,6 +76,11 @@ export const seasonal = async (seasons) =>
       AND id NOT IN (SELECT followup FROM event WHERE followup IS NOT NULL)
       AND id NOT IN (SELECT event FROM saga WHERE status = 'open');`.execute((rows) => rows.map(({ id }) => id));
 
+export const uncount = async (id) =>
+  sql`UPDATE event
+    SET sent = GREATEST(COALESCE(sent, 0) - 1, 0)
+    WHERE id = ${id};`.execute();
+
 export const count = async (id) =>
   sql`UPDATE event
     SET sent = COALESCE(sent, 0) + 1

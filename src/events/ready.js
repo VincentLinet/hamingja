@@ -4,6 +4,7 @@ import * as Birthday from "@/services/user/birthday";
 import * as Census from "@/services/user/census";
 import * as Adventure from "@/services/adventure";
 import * as Major from "@/services/adventure/major";
+import * as Command from "@/services/adventure/command";
 import * as Thing from "@/services/thing";
 import * as Time from "@/libs/time";
 
@@ -18,6 +19,7 @@ const execute = async (client) => {
   Adventure.resume(client);
   Thing.resume(client);
   Major.watch(client);
+  Command.watch(client);
 };
 
 const event = { name, kind, execute };

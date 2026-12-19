@@ -64,3 +64,8 @@ export const opened = async (event) =>
       AND (${event ?? null} IS NULL AND event.season IS NULL OR saga.event = ${event ?? null});`.execute(
     ([{ opened }]) => (opened ? new Date(opened * 1e3) : null)
   );
+
+export const remove = async (id) => {
+  await sql`DELETE FROM saga_participant WHERE saga = ${id};`.execute();
+  return sql`DELETE FROM saga WHERE id = ${id} AND status = 'open';`.execute(({ affectedRows }) => affectedRows === 1);
+};
