@@ -10,7 +10,7 @@ const { MessageFlags } = Discord;
 
 const flags = MessageFlags.Ephemeral;
 
-const { land: { rank } } = config;
+const { land: { rank, hall } } = config;
 
 const refuse = (interaction, content) => interaction.reply({ content, flags });
 
@@ -19,17 +19,19 @@ export const claim = async (interaction) => {
   const locale = Locale.of(channelId);
   const text = Data[locale];
 
+  const standing = await Models.standing(user.id, rank, hall);
+  if (!standing) return refuse(interaction, text.missing);
+  if (!Number(standing.open)) return refuse(interaction, text.closed);
+
   const land = await Models.one(options.getInteger("land"), locale);
   if (!land) return refuse(interaction, text.missing);
   if (land.kind !== "homestead") return refuse(interaction, text.community);
   if (land.owner) return refuse(interaction, text.taken);
 
-  const standing = await Models.standing(user.id, rank);
-  if (!standing) return refuse(interaction, text.missing);
   if (standing.land) return refuse(interaction, text.holding);
   if (!Number(standing.worthy)) return refuse(interaction, Strings.inject(text.unworthy, { rank: standing.rank }));
 
-  const claimed = await Models.claim(land.id, user.id, rank);
+  const claimed = await Models.claim(land.id, user.id, rank, hall);
   if (!claimed) return refuse(interaction, text.taken);
 
   const name = member?.displayName ?? user.displayName;

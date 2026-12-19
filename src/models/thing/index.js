@@ -3,7 +3,10 @@ import config from "config";
 import sql from "@/libs/database/sql";
 
 const {
-  thing: { wall, bridge }
+  thing: { wall, bridge },
+  adventure: {
+    wall: { order }
+  }
 } = config;
 
 export const open = async (stage, building, seconds) =>
@@ -130,7 +133,9 @@ export const buildings = async () =>
           AND requirement.scope = 'village'
           AND requirement.required NOT IN (SELECT building FROM land_building WHERE built = 1)
       )
-      AND EXISTS (SELECT 1 FROM event WHERE event.building = building.id AND event.automatic = 0)
+      AND EXISTS (
+        SELECT 1 FROM event WHERE event.building = building.id AND event.automatic = 0 AND event.published = 1
+      )
       AND (
         building.id = ${wall}
           AND NOT EXISTS (SELECT 1 FROM land WHERE walling = 1)
@@ -191,20 +196,30 @@ export const fence = async (land) =>
     .append(sql`;`)
     .execute(({ affectedRows }) => affectedRows === 1);
 
-export const enclose = async () =>
-  sql`UPDATE land SET walling = 1 WHERE`
-    .append(OCCUPIED)
-    .append(sql`;`)
-    .execute();
+export const enclose = async () => sql`UPDATE land SET walling = 1 WHERE walled = 0 AND id IN (${order});`.execute();
+
+export const walling = async () =>
+  sql`SELECT id
+    FROM land
+    WHERE walling = 1
+    ORDER BY FIELD(id, ${order}) = 0, FIELD(id, ${order}), id;`.execute((rows) => rows.map(({ id }) => id));
+
+export const fortify = async (land) => sql`UPDATE land SET walled = 1, walling = 0 WHERE id = ${land};`.execute();
+
+export const release = async () => sql`UPDATE land SET walling = 0 WHERE walling = 1;`.execute();
 
 export const counts = async () =>
   sql`SELECT
       SUM(land.walled) AS walled,
-      SUM(land.walling) AS walling,
       SUM(CASE WHEN`
     .append(OCCUPIED)
     .append(
-      sql`THEN 1 ELSE 0 END) AS occupied
+      sql`THEN 1 ELSE 0 END) AS occupied,
+      SUM(CASE WHEN land.walled = 1 AND`
+    )
+    .append(OCCUPIED)
+    .append(
+      sql`THEN 1 ELSE 0 END) AS sheltered
     FROM land;`
     )
     .execute(([row]) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value ?? 0)])));
@@ -230,7 +245,6 @@ export const raising = async () =>
 export const raise = async (building) => {
   await sql`UPDATE land SET cleared = 1 WHERE id IN (SELECT land FROM land_building WHERE building = ${building});`.execute();
   await sql`UPDATE land_building SET built = 1 WHERE building = ${building} AND built = 0;`.execute();
-  if (Number(building) === wall) await sql`UPDATE land SET walled = 1, walling = 0 WHERE walling = 1;`.execute();
 };
 
 export const construction = async (building) =>
@@ -243,10 +257,10 @@ export const origin = async (event) =>
     ([row]) => row?.id
   );
 
-export const cost = async (building, times, locale) =>
+export const cost = async (building, locale) =>
   sql`SELECT
       COALESCE(translation.title, item.title) AS title,
-      building_cost.quantity * ${times} AS quantity,
+      building_cost.quantity,
       COALESCE(stock.quantity, 0) AS stock
     FROM building_cost
     JOIN item ON item.id = building_cost.item
@@ -255,12 +269,8 @@ export const cost = async (building, times, locale) =>
     WHERE building_cost.building = ${building}
     ORDER BY item.id;`.execute();
 
-export const pay = async (building, times) =>
+export const pay = async (building) =>
   sql`UPDATE stock
     JOIN building_cost ON building_cost.item = stock.item
-    SET stock.quantity = IF(
-      stock.quantity > building_cost.quantity * ${times},
-      stock.quantity - building_cost.quantity * ${times},
-      0
-    )
+    SET stock.quantity = IF(stock.quantity > building_cost.quantity, stock.quantity - building_cost.quantity, 0)
     WHERE building_cost.building = ${building};`.execute();

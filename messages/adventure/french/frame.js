@@ -2,7 +2,11 @@ export default {
   language: { label: "Français", emoji: "🇫🇷" },
   join: "Rejoindre la compagnie",
   summoned: "Le cor résonne sur Eldvangr. Une nouvelle saga commence.",
-  reposted: "Les sagas en cours sont contées à nouveau au bas du festival.",
+  reposted: "Les sagas en cours sont contées à nouveau au bas du salon des sagas.",
+  notice: {
+    minor: "⚔️ **%title** : une nouvelle quête appelle le Clan. %link",
+    major: "📜 **%title** : une grande saga commence, et tout le Clan est appelé. %link"
+  },
   unposted: "Aucune saga majeure n'est en cours.",
   missing:
     "Aucune saga n'attend d'être contée. Chaque événement est déjà en cours, ou aucun n'est gravé dans les runes.",
@@ -13,6 +17,7 @@ export default {
   away: "Tu ne fais pas partie de cette compagnie.",
   pulled: "Tu quittes **%saga** pour répondre à cet appel. Les heures que tu y as données comptent toujours.",
   bonus: "Ta classe est favorisée ici : ta force compte double.",
+  buffed: "Une bénédiction est sur toi : ta force augmente de %power %.",
   fields: {
     level: "Difficulté",
     departure: "Départ",
@@ -24,6 +29,7 @@ export default {
     loot: "Pour le Clan",
     found: "Trouvé",
     broken: "Équipement perdu",
+    buff: "Bénédiction",
     adventure: "Aventure"
   },
   levels: { 6: "Héroïque", 7: "Légendaire" },
@@ -33,6 +39,7 @@ export default {
   strength: "%total / %required",
   adventure: "+%amount d'aventure pour chaque compagnon",
   share: "Jusqu'à +%amount d'aventure, selon le temps donné par chaque compagnon",
+  buff: "+%power % de force pour chaque compagnon, pendant %hours h",
   endless: "Quand il sera debout",
   nobody: "Personne n'a répondu.",
   item: "%item ×%quantity",

@@ -5,13 +5,12 @@ import * as Things from "@/models/thing";
 import * as Queue from "@/models/adventure/queue";
 import * as Errors from "@/core/errors";
 import * as Locale from "@/services/locale";
+import * as Route from "@/services/channel/route";
 import * as Strings from "@/services/strings";
 import * as Template from "@/templates/thing";
 import Data from "@/messages/thing";
 
 const { MessageFlags } = Discord;
-
-const { FESTIVAL } = process.env;
 
 const {
   thing: { duration, wall }
@@ -20,12 +19,6 @@ const {
 const flags = MessageFlags.Ephemeral;
 
 const timers = new Map();
-
-export const times = async (building) => {
-  if (Number(building) !== wall) return 1;
-  const { walled, walling, occupied } = await Things.counts();
-  return walling || (walled ? 1 : occupied);
-};
 
 const chain = async (event) => {
   const steps = [event];
@@ -40,11 +33,11 @@ const start = async (building) => {
 
 const priced = (locale) => async (option) => ({
   ...option,
-  cost: await Things.cost(option.id, await times(option.id), locale)
+  cost: await Things.cost(option.id, locale)
 });
 
 const view = async (id) => {
-  const locale = Locale.of(FESTIVAL);
+  const locale = Locale.of(Route.story);
   const thing = await Things.one(id);
   const tally = await Things.tally(id, locale);
   const options = thing.stage === "building" ? await Promise.all(tally.map(priced(locale))) : tally;
@@ -53,12 +46,14 @@ const view = async (id) => {
   return Template.thing({ thing, options, building, walls, text: Data[locale] });
 };
 
+const edit = Errors.guard((channel, message, content) => channel.messages.edit(message, content));
+
 const publish = async (client, id) => {
   const { message } = await Things.one(id);
   if (!message) return;
 
-  const channel = await client.channels.fetch(FESTIVAL);
-  await channel.messages.edit(message, await view(id));
+  const channel = await client.channels.fetch(Route.story);
+  await edit(channel, message, await view(id));
 };
 
 const schedule = (client, id, delay) => {
@@ -72,7 +67,7 @@ const open = async (client, stage, building, choices) => {
   await Things.offer(id, choices);
   schedule(client, id, duration);
 
-  const channel = await client.channels.fetch(FESTIVAL);
+  const channel = await client.channels.fetch(Route.story);
   const message = await channel.send(await view(id));
   await Things.attach(id, message.id);
 };
@@ -99,7 +94,7 @@ export const close = async (client, id) => {
   if (!(await Things.close(id))) return;
 
   const thing = await Things.one(id);
-  const options = await Things.tally(id, Locale.of(FESTIVAL));
+  const options = await Things.tally(id, Locale.of(Route.story));
 
   if (thing.stage === "building") {
     const [chosen] = ranked(options);
@@ -128,13 +123,13 @@ export const convene = async (client) => {
 };
 
 export const ready = async ({ building }) => {
-  if (!building) return true;
-  const cost = await Things.cost(building, await times(building), "english");
+  if (!building || Number(building) === wall) return true;
+  const cost = await Things.cost(building, "english");
   return cost.every(({ quantity, stock }) => Number(stock) >= Number(quantity));
 };
 
 export const complete = async (building) => {
-  await Things.pay(building, await times(building));
+  await Things.pay(building);
   await Things.raise(building);
 };
 

@@ -9,13 +9,12 @@ import * as Strings from "@/services/strings";
 import * as User from "@/services/user";
 import * as Experience from "@/services/user/experience";
 import * as Member from "@/services/user/member";
+import * as Route from "@/services/channel/route";
 import Data from "@/messages/rank";
 
 import config from "config";
 
 const { AttachmentBuilder, MessageFlags } = Discord;
-
-const { FESTIVAL } = process.env;
 
 const { experience } = config;
 const { choice } = experience;
@@ -170,17 +169,21 @@ export const individual = async (interaction) => {
 
 export const promote = async (interaction, rank, superior) => {
   const { member, guild } = interaction;
-  const { channels } = guild;
-  const { cache } = channels;
-  const { id, announce } = superior;
+  const { cache } = guild.channels;
+  const { id, title, announce } = superior;
   const { id: user } = member;
 
-  const channel = cache.get(FESTIVAL);
   await Role.swap(member, rank, id);
   if (id === choice) await Job.chose(interaction);
   const first = await Models.claim(id, user);
-  const announcement = Strings.inject(announce.replace("%member", "<@%member>"), { member: user });
-  const pioneer = Strings.inject(Data[Locale.of(FESTIVAL)].pioneer, { member: `<@${user}>`, rank: `<@&${id}>` });
-  const content = first ? `${announcement}\n${pioneer}` : announcement;
-  await channel.send({ content, allowedMentions: { users: [user] } });
+
+  for (const [place, locale] of Route.roleplay) {
+    const channel = cache.get(place);
+    const { announces, pioneer } = Data[locale];
+    const line = announces[title] ?? announce;
+    const announcement = Strings.inject(line.replace("%member", "<@%member>"), { member: user });
+    const carved = Strings.inject(pioneer, { member: `<@${user}>`, rank: `<@&${id}>` });
+    const content = first ? `${announcement}\n${carved}` : announcement;
+    if (channel) await channel.send({ content, allowedMentions: { users: [user] } });
+  }
 };

@@ -12,7 +12,7 @@ const data = new Discord.SlashCommandBuilder()
   .addBooleanOption((option) =>
     option
       .setName("repost")
-      .setDescription("Post the running major events again at the bottom of the festival channel.")
+      .setDescription("Post the running major events again at the bottom of the story channel.")
   );
 
 const execute = async (interaction) => {

@@ -2,7 +2,11 @@ export default {
   language: { label: "English", emoji: "🇬🇧" },
   join: "Join the company",
   summoned: "The horn sounds over Eldvangr. A new saga begins.",
-  reposted: "The running sagas are told again at the bottom of the festival.",
+  reposted: "The running sagas are told again at the bottom of the story channel.",
+  notice: {
+    minor: "⚔️ **%title**: a new quest calls the Clan. %link",
+    major: "📜 **%title**: a great saga begins, and the whole Clan is called. %link"
+  },
   unposted: "No major saga is running.",
   missing: "No saga is waiting to be told. Every event is already underway, or none is written in the runes.",
   closed: "The company has already set out. This saga goes on without you.",
@@ -12,6 +16,7 @@ export default {
   away: "You are not in this company.",
   pulled: "You leave **%saga** to answer this call. The hours you gave there still count.",
   bonus: "Your class is favoured here: your strength counts twice.",
+  buffed: "A blessing is upon you: your strength rises by %power %.",
   fields: {
     level: "Difficulty",
     departure: "Departure",
@@ -23,6 +28,7 @@ export default {
     loot: "For the Clan",
     found: "Found",
     broken: "Lost gear",
+    buff: "Blessing",
     adventure: "Adventure"
   },
   levels: { 6: "Heroic", 7: "Legendary" },
@@ -32,6 +38,7 @@ export default {
   strength: "%total / %required",
   adventure: "+%amount adventure for each companion",
   share: "Up to +%amount adventure, by the time each companion gave",
+  buff: "+%power % strength for each companion, for %hours h",
   endless: "When it stands",
   nobody: "Nobody answered.",
   item: "%item ×%quantity",

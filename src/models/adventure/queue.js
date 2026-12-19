@@ -3,7 +3,10 @@ import config from "config";
 import sql from "@/libs/database/sql";
 
 const {
-  thing: { wall }
+  thing: { wall },
+  adventure: {
+    wall: { order }
+  }
 } = config;
 
 export const push = async (event) =>
@@ -16,6 +19,7 @@ export const next = async () =>
     FROM queue
     JOIN event ON event.id = queue.event
     WHERE event.automatic = 1
+      AND event.published = 1
       AND queue.event NOT IN (SELECT event FROM saga WHERE status = 'open')
     ORDER BY queue.position, queue.id
     LIMIT 1;`.execute(([entry]) => entry);
@@ -27,10 +31,11 @@ export const majors = async () =>
     FROM queue
     JOIN event ON event.id = queue.event
     WHERE event.automatic = 0
+      AND event.published = 1
       AND (
         event.building IS NULL
         OR event.building IN (SELECT building FROM land_building WHERE built = 0)
-        OR EXISTS (SELECT 1 FROM land WHERE walling = 1) AND event.building = ${wall}
+        OR event.building = ${wall} AND EXISTS (SELECT 1 FROM land WHERE walling = 1 OR walled = 0 AND id IN (${order}))
       )
       AND queue.event NOT IN (SELECT event FROM saga WHERE status = 'open')
     ORDER BY queue.position, queue.id;`.execute();

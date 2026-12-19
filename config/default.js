@@ -16,8 +16,10 @@ export default {
     choice: "1492993796286447686",
     change: 12096e5
   },
+  guide: "https://edda.eihwarclan.fr",
   land: {
-    rank: "1492993827420635356"
+    rank: "Thane",
+    hall: 101
   },
   sky: {
     latitude: 63.43,
@@ -34,7 +36,16 @@ export default {
   },
   adventure: {
     wild: 0.2,
-    shares: { night: 0.35, yule: 0.5 },
+    shares: { night: 0.35, solstice: 0.6, yule: 0.5 },
+    wall: {
+      tag: "defense",
+      power: 30,
+      full: 10,
+      duration: 1728e5,
+      strength: 200,
+      gathering: { tag: "woodcutting", weight: 50 },
+      order: [1, 2, 147, 152, 3, 148, 149, 7, 11, 153]
+    },
     wear: { kinds: ["battle", "hunt", "voyage"], success: 0.05, failure: 0.1 },
     major: { hour: 20, duration: 864e5, tick: 6e5, share: 240, crowd: 2, build: 6048e5 },
     threshold: 400,

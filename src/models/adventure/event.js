@@ -1,4 +1,22 @@
+import config from "config";
+
 import sql from "@/libs/database/sql";
+
+const {
+  thing: { wall },
+  adventure: {
+    wall: { gathering }
+  }
+} = config;
+
+const WALLING = sql`EXISTS (
+  SELECT 1
+  FROM saga
+  JOIN event AS raising ON raising.id = saga.event
+  WHERE saga.status = 'open'
+    AND raising.automatic = 0
+    AND raising.building = ${wall}
+)`;
 
 export const one = async (id) =>
   sql`SELECT *
@@ -15,6 +33,7 @@ export const candidates = async (sky, seasons) =>
     FROM event
     LEFT JOIN event_tag ON event_tag.event = event.id
     WHERE event.automatic = 1
+      AND event.published = 1
       AND event.id NOT IN (SELECT followup FROM event WHERE followup IS NOT NULL)
       AND event.id NOT IN (SELECT event FROM saga WHERE status = 'open')
       AND (event.sky IS NULL OR event.sky = ${sky})
@@ -33,16 +52,22 @@ export const candidates = async (sky, seasons) =>
   );
 
 export const weights = async () =>
-  sql`SELECT tag.id, tag.weight + COALESCE(SUM(building_tag.weight), 0) AS weight
+  sql`SELECT tag.id, tag.weight + COALESCE(SUM(building_tag.weight), 0) + IF(tag.title = ${gathering.tag} AND`
+    .append(WALLING)
+    .append(
+      sql`, ${gathering.weight}, 0) AS weight
     FROM tag
     LEFT JOIN land_building ON land_building.built = 1
     LEFT JOIN building_tag ON building_tag.building = land_building.building AND building_tag.tag = tag.id
-    GROUP BY tag.id, tag.weight;`.execute((rows) => rows.map(({ id, weight }) => ({ id, weight: Number(weight) })));
+    GROUP BY tag.id, tag.weight;`
+    )
+    .execute((rows) => rows.map(({ id, weight }) => ({ id, weight: Number(weight) })));
 
 export const seasonal = async (seasons) =>
   sql`SELECT id
     FROM event
     WHERE automatic = 0
+      AND published = 1
       AND FIND_IN_SET(season, ${seasons.join(",")})
       AND id NOT IN (SELECT followup FROM event WHERE followup IS NOT NULL)
       AND id NOT IN (SELECT event FROM saga WHERE status = 'open');`.execute((rows) => rows.map(({ id }) => id));
@@ -69,6 +94,20 @@ export const rewards = async (id) =>
     WHERE event_reward.event = ${id}
     ORDER BY item.id;`.execute();
 
+export const tagged = async (id, title) =>
+  sql`SELECT EXISTS (
+      SELECT 1
+      FROM event_tag
+      JOIN tag ON tag.id = event_tag.tag
+      WHERE event_tag.event = ${id}
+        AND tag.title = ${title}
+    ) AS tagged;`.execute(([{ tagged }]) => Boolean(Number(tagged)));
+
+export const buff = async (id) =>
+  sql`SELECT power, duration
+    FROM event_buff
+    WHERE event = ${id};`.execute(([buff]) => buff);
+
 export const loot = async (id) =>
   sql`SELECT item.id, item.rarity, event_loot.chance
     FROM event_loot
@@ -84,6 +123,7 @@ export const translation = async (id, locale) =>
 export const search = async (query) =>
   sql`SELECT id, title, level, automatic
     FROM event
-    WHERE title LIKE ${`%${query}%`}
+    WHERE published = 1
+      AND title LIKE ${`%${query}%`}
     ORDER BY title
     LIMIT 25;`.execute();

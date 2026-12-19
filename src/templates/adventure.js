@@ -82,6 +82,16 @@ const components = (context) => {
 
 const percent = (context) => `${Math.min(Math.floor(Party.ratio(context) * 100), 100)} %`;
 
+const blessing = ({ buff }, text) =>
+  buff
+    ? [
+        {
+          name: text.fields.buff,
+          value: Strings.inject(text.buff, { power: buff.power, hours: Math.round(buff.duration / 3600) })
+        }
+      ]
+    : [];
+
 const open = (context, text) => {
   const { saga, event, participants } = context;
   const roles = classes({ ...context, text });
@@ -96,6 +106,7 @@ const open = (context, text) => {
     },
     ...(major ? [{ name: text.fields.progress, value: percent(context), inline: true }] : []),
     ...(roles ? [{ name: text.fields.classes, value: roles }] : []),
+    ...blessing(context, text),
     {
       name: text.fields.company,
       value: `${Strings.inject(text.count, { count: participants.filter(({ present }) => Number(present)).length })}\n*${gauge(context, text)}*`
@@ -123,6 +134,7 @@ const resolved = (context, text) => {
     { name: text.fields.strength, value: strength, inline: true },
     { name: text.fields.company, value: names ? Message.field(names, count) : text.nobody },
     ...(saga.status === "success" && loot ? [{ name: text.fields.loot, value: loot }] : []),
+    ...(saga.status === "success" ? blessing(context, text) : []),
     ...(found.length
       ? [
           {

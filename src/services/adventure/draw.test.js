@@ -4,7 +4,7 @@ const Events = { candidates: jest.fn(), weights: jest.fn(), one: jest.fn(async (
 
 jest.unstable_mockModule("@/models/adventure/event", () => Events);
 jest.unstable_mockModule("config", () => ({
-  default: { adventure: { wild: 0.2, shares: { night: 0.35, yule: 0.5 } } }
+  default: { adventure: { wild: 0.2, shares: { night: 0.35, solstice: 0.6, yule: 0.5 } } }
 }));
 
 const Draw = await import("@/services/adventure/draw");
@@ -42,6 +42,14 @@ describe("draw", () => {
     const share = picked.filter((id) => id === 3).length / picked.length;
     expect(share).toBeGreaterThan(0.43);
     expect(share).toBeLessThan(0.57);
+  });
+
+  test("tries the solstice before yule on the longest night", async () => {
+    Events.candidates.mockResolvedValue([quest(1), quest(3, { season: "yule" }), quest(4, { season: "solstice" })]);
+    const picked = await draws(2000, { night: false, seasons: ["solstice", "yule"] });
+    const share = picked.filter((id) => id === 4).length / picked.length;
+    expect(share).toBeGreaterThan(0.53);
+    expect(share).toBeLessThan(0.67);
   });
 
   test("takes the least sent quest of the chosen pool", async () => {

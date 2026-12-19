@@ -30,6 +30,6 @@ export const of = (date = new Date()) => {
     today,
     hour: Number(HOUR.format(date)),
     night: longest || Sky.down(date, latitude, longitude),
-    seasons: longest ? [...active, "solstice"] : active
+    seasons: longest ? ["solstice", ...active] : active
   };
 };

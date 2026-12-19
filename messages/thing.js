@@ -51,12 +51,12 @@ export default {
       verdict: "**%building** se dressera sur **%choice**. Son édification est désormais attendue."
     },
     wall: {
-      title: "⚖️ Le Thing étend la muraille",
+      title: "⚖️ Le Thing étend la palissade",
       description:
-        "La muraille va s'étendre d'une terre. Laquelle doit-elle enclore ? Seules les terres qui touchent l'enceinte sont proposées, et elles restent libres d'être tenues ou bâties.",
+        "La palissade va s'étendre d'une terre. Laquelle doit-elle enclore ? Seules les terres qui touchent l'enceinte sont proposées, et elles restent libres d'être tenues ou bâties.",
       line: "**%title** (%id) · %votes",
       label: "%title (%id)",
-      verdict: "La muraille enclora **%choice**. Son édification est désormais attendue."
+      verdict: "La palissade enclora **%choice**. Son édification est désormais attendue."
     },
     fields: { voices: "Voix", closes: "Le cor sonne", verdict: "Le Thing a parlé" },
     need: "%title %stock/%quantity",

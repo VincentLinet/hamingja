@@ -101,9 +101,9 @@ export const equip = async (interaction) => {
   if (!piece.slot) return interaction.reply({ content: Strings.inject(text.unwearable, { item: piece.title }), flags });
   if (Number(piece.equipped))
     return interaction.reply({ content: Strings.inject(text.already, { item: piece.title }), flags });
-  if (stored && !(await Stock.take(piece.item))) return interaction.reply({ content: text.gone, flags });
 
   const items = await Models.list(user.id);
+  if (stored && !(await Stock.take(piece.item))) return interaction.reply({ content: text.gone, flags });
   const removed = items.filter(({ equipped, slot }) => Number(equipped) && clashes(piece.slot).includes(slot));
   const returned = removed.filter(lent);
   const kept = removed.filter((removal) => !lent(removal));

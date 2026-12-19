@@ -7,6 +7,7 @@ import * as Stock from "@/models/adventure/stock";
 import * as Queue from "@/models/adventure/queue";
 import * as Members from "@/models/user/adventure";
 import * as Pieces from "@/models/user/inventory";
+import * as Ranks from "@/models/user/rank";
 import * as Thing from "@/services/thing";
 import * as Errors from "@/core/errors";
 import * as Random from "@/libs/random";
@@ -19,6 +20,10 @@ import * as Strings from "@/services/strings";
 import * as Party from "@/services/adventure/party";
 import * as Cast from "@/services/adventure/cast";
 import * as Draw from "@/services/adventure/draw";
+import * as Buff from "@/services/adventure/buff";
+import * as Wall from "@/services/adventure/wall";
+import * as Notice from "@/services/adventure/notice";
+import * as Route from "@/services/channel/route";
 import * as Sky from "@/services/sky";
 import * as Template from "@/templates/adventure";
 import * as Text from "@/messages/adventure";
@@ -29,8 +34,8 @@ const { MessageFlags } = Discord;
 
 const { FESTIVAL, GUILD } = process.env;
 
-const { adventure, thing } = config;
-const { duration, consolation, variance, levels, major, wear } = adventure;
+const { adventure } = config;
+const { duration, consolation, variance, levels, major, wear, wall } = adventure;
 
 const flags = MessageFlags.Ephemeral;
 
@@ -50,11 +55,13 @@ const gather = async (id, locale) => {
   const requirements = await Events.requirements(reference);
   const bonuses = await Events.bonuses(reference);
   const rewards = await Events.rewards(reference);
+  const buff = await Events.buff(reference);
   const participants = await Participants.list(id);
   const found = await Pieces.found(id);
   const broken = await Pieces.broken(id);
   const jobs = await Job.list(locale);
   const roles = await Job.list("english");
+  const ranks = await Ranks.list();
   const level = tier(event.level);
 
   return {
@@ -63,11 +70,13 @@ const gather = async (id, locale) => {
     requirements,
     bonuses,
     rewards,
+    buff,
     participants,
     found,
     broken,
     jobs,
     roles,
+    ranks,
     level,
     locale
   };
@@ -106,12 +115,15 @@ const render = async (id, locale, translated = false) => {
   });
 };
 
+const edit = Errors.guard((channel, message, content) => channel.messages.edit(message, content));
+
 const publish = async (client, id) => {
-  const { message } = await Sagas.one(id);
+  const { message, event } = await Sagas.one(id);
   if (!message) return;
 
-  const channel = await client.channels.fetch(FESTIVAL);
-  await channel.messages.edit(message, await render(id, Locale.of(FESTIVAL)));
+  const place = Route.of(await Events.one(event));
+  const channel = await client.channels.fetch(place);
+  await edit(channel, message, await render(id, Locale.of(place)));
 };
 
 const schedule = (client, id, delay) => {
@@ -123,7 +135,7 @@ const span = async (event) => {
   if (event.duration) return event.duration * 1e3;
   if (Number(event.automatic)) return duration;
   if (!event.building) return major.duration;
-  if (Number(event.building) === thing.wall) return major.duration * (await Thing.times(event.building));
+  if (Wall.trial(event)) return wall.duration;
   return null;
 };
 
@@ -131,6 +143,12 @@ const strength = (event, length) => {
   const { power } = tier(event.level);
   if (Number(event.automatic)) return power;
   return (power * major.crowd * (length ?? major.build)) / (major.tick * major.share);
+};
+
+const required = async (event, length) => {
+  if (Wall.trial(event)) return Wall.open();
+  const ward = await Buff.ward(event.id);
+  return Math.round(Random.around(strength(event, length), variance) * (1 - ward / 100));
 };
 
 const next = async () => {
@@ -146,15 +164,17 @@ export const trigger = async (client, chosen) => {
   if (!event) return Errors.warning("No adventure event is available.");
 
   const length = await span(event);
-  const power = Random.around(strength(event, length), variance);
+  const power = await required(event, length);
   const id = await Sagas.open(event.id, power, length === null ? null : length / 1e3);
   await Events.count(event.id);
   schedule(client, id, length);
 
-  const channel = await client.channels.fetch(FESTIVAL);
-  const message = await channel.send(await render(id, Locale.of(FESTIVAL)));
+  const place = Route.of(event);
+  const channel = await client.channels.fetch(place);
+  const message = await channel.send(await render(id, Locale.of(place)));
 
   await Sagas.attach(id, message.id);
+  await Notice.post(client, event, message);
 
   return id;
 };
@@ -162,13 +182,15 @@ export const trigger = async (client, chosen) => {
 const remove = Errors.guard((channel, message) => channel.messages.delete(message));
 
 const repost = async (client) => {
-  const channel = await client.channels.fetch(FESTIVAL);
+  const channel = await client.channels.fetch(Route.story);
+  const former = await client.channels.fetch(FESTIVAL);
   const sagas = await Sagas.majors();
   for (const { id } of sagas) {
     const { message } = await Sagas.one(id);
-    const posted = await channel.send(await render(id, Locale.of(FESTIVAL)));
+    const posted = await channel.send(await render(id, Locale.of(Route.story)));
     await Sagas.attach(id, posted.id);
     if (message) await remove(channel, message);
+    if (message && former.id !== channel.id) await remove(former, message);
   }
   return sagas.length;
 };
@@ -229,13 +251,15 @@ export const join = async (interaction) => {
   const job = jobs.find(({ id }) => member.roles.cache.has(id))?.id ?? null;
   const favoured = bonuses.includes(job);
   const gear = await Inventory.power(member.id);
-  const power = (Number(experience) + Number(adventure) + gear) * (favoured ? 2 : 1);
+  const boost = await Buff.of(member.id);
+  const power = Math.round((Number(experience) + Number(adventure) + gear) * (favoured ? 2 : 1) * (1 + boost / 100));
 
   const joined = await Participants.join(id, member.id, job, power);
   if (!joined) return interaction.reply({ content: Frame.already, flags });
 
   const pulled = Number(automatic) ? await depart(client, member.id, locale, Frame) : [];
-  const content = [pick(Joined), favoured && Frame.bonus, ...pulled].filter(Boolean).join("\n\n");
+  const buffed = boost && Strings.inject(Frame.buffed, { power: boost });
+  const content = [pick(Joined), favoured && Frame.bonus, buffed, ...pulled].filter(Boolean).join("\n\n");
   await interaction.reply({ content, flags });
 
   await publish(client, id);
@@ -304,10 +328,10 @@ export const close = async (client, id) => {
   clearTimeout(timers.get(Number(id)));
   timers.delete(Number(id));
 
-  const context = await gather(id, Locale.of(FESTIVAL));
-  const { event, participants, rewards, level } = context;
+  const context = await gather(id, "english");
+  const { event, participants, rewards, level, buff } = context;
 
-  const success = Party.success(context);
+  const success = Wall.trial(event) ? await Wall.success(context.saga) : Party.success(context);
   const settled = await Sagas.close(id, success ? "success" : "failure");
   if (!settled) return;
 
@@ -318,10 +342,12 @@ export const close = async (client, id) => {
   if (Party.major(context)) await Participants.settle(id);
 
   if (success) await drop(context);
+  if (success && buff) await Buff.grant(context);
   await breakage(context, success);
   if (success && rewards.length) await Stock.add(rewards.map(({ id, quantity }) => [id, quantity]));
   if (success && event.followup) await Queue.push(event.followup);
-  if (success && event.building && !Number(event.automatic)) await Thing.complete(event.building);
+  if (Wall.trial(event)) await Wall.release();
+  else if (success && event.building && !Number(event.automatic)) await Thing.complete(event.building);
 
   await publish(client, id);
   await promote(client, before);
@@ -335,7 +361,11 @@ const work = async (client, { id, event, building, power, progress }) => {
   const gained = Party.total(participants);
   await Sagas.advance(id, gained);
 
-  if (building && Number(progress) + gained >= Number(power) * major.share) return close(client, id);
+  const total = Number(progress) + gained;
+  const done = Wall.trial({ building })
+    ? await Wall.raise({ power }, total)
+    : building && total >= Number(power) * major.share;
+  if (done) return close(client, id);
   await publish(client, id);
 };
 
