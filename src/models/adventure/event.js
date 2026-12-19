@@ -28,6 +28,10 @@ export const candidates = async (sky, seasons) =>
       SELECT building
       FROM land_building
       WHERE built = 1
+      UNION
+      SELECT ${wall}
+      FROM land
+      WHERE walled = 1
     )
     SELECT event.id, event.season, event.sky, COALESCE(event.sent, 0) AS sent, GROUP_CONCAT(event_tag.tag) AS tags
     FROM event

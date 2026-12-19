@@ -18,7 +18,8 @@ const due = async (id) => {
   return !opened || Date.now() - opened.getTime() > YEAR;
 };
 
-const seasonal = async (client, { seasons }) => {
+const seasonal = async (client, { seasons, hour }) => {
+  if (hour < major.hour) return;
   const events = await Events.seasonal(seasons);
   for (const id of events) if (await due(id)) await Adventure.trigger(client, id);
 };
