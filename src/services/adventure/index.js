@@ -22,6 +22,7 @@ import * as Cast from "@/services/adventure/cast";
 import * as Draw from "@/services/adventure/draw";
 import * as Buff from "@/services/adventure/buff";
 import * as Wall from "@/services/adventure/wall";
+import * as Fire from "@/services/adventure/fire";
 import * as Notice from "@/services/adventure/notice";
 import * as Route from "@/services/channel/route";
 import * as Sky from "@/services/sky";
@@ -63,6 +64,7 @@ const gather = async (id, locale) => {
   const roles = await Job.list("english");
   const ranks = await Ranks.list();
   const level = tier(event.level);
+  const fire = Fire.trial(reference) ? await Fire.level() : null;
 
   return {
     saga,
@@ -78,6 +80,7 @@ const gather = async (id, locale) => {
     roles,
     ranks,
     level,
+    fire,
     locale
   };
 };
@@ -324,6 +327,13 @@ const breakage = async ({ event, participants, saga }, success) => {
   }
 };
 
+const succeeded = async (context) => {
+  const { event, saga } = context;
+  if (Wall.trial(event)) return Wall.success(saga);
+  if (Fire.trial(event.id)) return Fire.burning();
+  return Party.success(context);
+};
+
 export const close = async (client, id) => {
   clearTimeout(timers.get(Number(id)));
   timers.delete(Number(id));
@@ -331,7 +341,7 @@ export const close = async (client, id) => {
   const context = await gather(id, "english");
   const { event, participants, rewards, level, buff } = context;
 
-  const success = Wall.trial(event) ? await Wall.success(context.saga) : Party.success(context);
+  const success = await succeeded(context);
   const settled = await Sagas.close(id, success ? "success" : "failure");
   if (!settled) return;
 
@@ -351,6 +361,13 @@ export const close = async (client, id) => {
 
   await publish(client, id);
   await promote(client, before);
+
+  if (!success && (await Fire.attack(event)) && !(await Fire.burning())) await quench(client);
+};
+
+const quench = async (client) => {
+  const sagas = await Sagas.majors();
+  for (const { id, event } of sagas) if (Fire.trial(event)) await close(client, id);
 };
 
 export const launch = async (client, event) => {
@@ -376,7 +393,10 @@ export const cancel = async (client, id) => {
   await remove(channel, saga.message);
 };
 
+const tend = async (client, id) => ((await Fire.burning()) ? publish(client, id) : close(client, id));
+
 const work = async (client, { id, event, building, power, progress }) => {
+  if (Fire.trial(event)) return tend(client, id);
   const participants = (await Participants.list(id)).filter(({ present }) => Number(present));
   const requirements = await Events.requirements(event);
   if (!participants.length || Party.missing(requirements, participants).length) return;

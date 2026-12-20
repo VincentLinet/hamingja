@@ -4,6 +4,9 @@ import * as Sky from "@/libs/sky";
 
 const { sky } = config;
 const { latitude, longitude, timezone, seasons } = sky;
+const { eve, hours } = sky.solstice;
+
+const DAY = 864e5;
 
 const within = (today, { from, to }) => (from <= to ? today >= from && today <= to : today >= from || today <= to);
 
@@ -19,16 +22,25 @@ export const solstice = (date = new Date()) => {
   return solstices.get(year);
 };
 
+const hour = (date) => Number(HOUR.format(date));
+
+const ordinal = (text) => Date.parse(`${text}T00:00:00Z`) / DAY;
+
+const solar = (date) => {
+  const elapsed = (ordinal(day(date)) - ordinal(solstice(date)) + 1) * 24 + hour(date) - eve;
+  return elapsed >= 0 && elapsed < hours;
+};
+
 export const of = (date = new Date()) => {
   const today = day(date);
-  const longest = today === solstice(date);
+  const longest = solar(date);
   const active = Object.entries(seasons)
     .filter(([, window]) => within(today.slice(5), window))
     .map(([season]) => season);
 
   return {
     today,
-    hour: Number(HOUR.format(date)),
+    hour: hour(date),
     night: longest || Sky.down(date, latitude, longitude),
     seasons: longest ? ["solstice", ...active] : active
   };

@@ -23,6 +23,7 @@ export default {
     departure: "Départ",
     end: "Fin",
     progress: "Avancement",
+    fire: "Le Brasier",
     classes: "Classes",
     company: "Compagnie",
     strength: "Force",
@@ -76,6 +77,13 @@ export default {
       accessory: "%member perd **%item** au fond de l'eau."
     }
   },
+  flames: [
+    { level: 0, line: "Le feu s'est éteint. La longue nuit l'a emporté." },
+    { level: 0.001, line: "Seules des braises rougeoient. Nourrissez le feu !" },
+    { level: 20, line: "Le feu faiblit. Il lui faut du Bois." },
+    { level: 50, line: "Le feu brûle bien. Continuez de le nourrir." },
+    { level: 80, line: "Le Brasier rugit contre les ténèbres." }
+  ],
   gauge: [
     { ratio: 0, line: "Seule une poignée de mains pour la tâche." },
     { ratio: 0.25, line: "La compagnie grandit, mais la tâche est plus grande encore." },

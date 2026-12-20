@@ -22,6 +22,7 @@ export default {
     departure: "Departure",
     end: "Ends",
     progress: "Progress",
+    fire: "The Bonfire",
     classes: "Classes",
     company: "Company",
     strength: "Strength",
@@ -75,6 +76,13 @@ export default {
       accessory: "%member loses **%item** to the deep."
     }
   },
+  flames: [
+    { level: 0, line: "The fire is out. The long night has won." },
+    { level: 0.001, line: "Only embers glow. Feed the fire!" },
+    { level: 20, line: "The fire burns low. It needs Wood." },
+    { level: 50, line: "The fire burns well. Keep it fed." },
+    { level: 80, line: "The Bonfire roars against the dark." }
+  ],
   gauge: [
     { ratio: 0, line: "Only a handful of hands for the task." },
     { ratio: 0.25, line: "The company grows, but the task is larger still." },

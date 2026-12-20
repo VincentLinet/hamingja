@@ -44,7 +44,20 @@ const classes = ({ jobs, requirements, bonuses, participants, text }) => {
   ].join("\n");
 };
 
-const gauge = (context, text) => text.gauge.findLast(({ ratio }) => Party.ratio(context) >= ratio).line;
+const gauge = (context, text) =>
+  context.fire === null
+    ? text.gauge.findLast(({ ratio }) => Party.ratio(context) >= ratio).line
+    : text.flames.findLast(({ level }) => context.fire >= level).line;
+
+const flame = (fire) => {
+  const lit = Math.ceil(fire / 10);
+  return `${"▰".repeat(lit)}${"▱".repeat(10 - lit)} ${Math.ceil(fire)} %`;
+};
+
+const progression = (context, text) =>
+  context.fire === null
+    ? { name: text.fields.progress, value: percent(context), inline: true }
+    : { name: text.fields.fire, value: flame(context.fire), inline: true };
 
 const join = (id, locale, text, event) =>
   new Discord.ButtonBuilder()
@@ -104,7 +117,7 @@ const open = (context, text) => {
       value: saga.deadline ? `<t:${saga.deadline}:R>` : text.endless,
       inline: true
     },
-    ...(major ? [{ name: text.fields.progress, value: percent(context), inline: true }] : []),
+    ...(major ? [progression(context, text)] : []),
     ...(roles ? [{ name: text.fields.classes, value: roles }] : []),
     ...blessing(context, text),
     {
@@ -131,7 +144,9 @@ const resolved = (context, text) => {
 
   return [
     { name: text.fields.level, value: difficulty(event, text), inline: true },
-    { name: text.fields.strength, value: strength, inline: true },
+    context.fire === null
+      ? { name: text.fields.strength, value: strength, inline: true }
+      : { name: text.fields.fire, value: flame(context.fire), inline: true },
     { name: text.fields.company, value: names ? Message.field(names, count) : text.nobody },
     ...(saga.status === "success" && loot ? [{ name: text.fields.loot, value: loot }] : []),
     ...(saga.status === "success" ? blessing(context, text) : []),

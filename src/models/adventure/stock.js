@@ -36,3 +36,14 @@ export const take = async (item) =>
     SET quantity = quantity - 1
     WHERE item = ${item}
       AND quantity > 0;`.execute(({ affectedRows }) => affectedRows === 1);
+
+export const count = async (item) =>
+  sql`SELECT COALESCE(SUM(quantity), 0) AS quantity
+    FROM stock
+    WHERE item = ${item};`.execute(([{ quantity }]) => Number(quantity));
+
+export const burn = async (item, quantity) =>
+  sql`UPDATE stock
+    SET quantity = quantity - ${quantity}
+    WHERE item = ${item}
+      AND quantity >= ${quantity};`.execute(({ affectedRows }) => affectedRows === 1);

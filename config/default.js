@@ -24,6 +24,7 @@ export default {
     latitude: 63.43,
     longitude: 10.4,
     timezone: "Europe/Paris",
+    solstice: { eve: 20, hours: 48 },
     seasons: {
       yule: { from: "12-06", to: "12-25" }
     }
@@ -46,6 +47,17 @@ export default {
       order: [1, 2, 147, 152, 3, 148, 149, 7, 11, 153]
     },
     wear: { kinds: ["battle", "hunt", "voyage"], success: 0.05, failure: 0.1 },
+    fire: {
+      event: 1601,
+      wood: 1,
+      decay: 5,
+      gain: 5,
+      strike: 5,
+      tag: "defense",
+      most: 20,
+      picture:
+        "https://images.unsplash.com/photo-1517594422361-5eeb8ae275a9?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
+    },
     major: { hour: 20, duration: 864e5, tick: 6e5, share: 240, crowd: 2, build: 6048e5 },
     threshold: 400,
     spread: 0.25,
