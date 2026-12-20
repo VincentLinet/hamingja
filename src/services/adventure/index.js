@@ -64,7 +64,7 @@ const gather = async (id, locale) => {
   const roles = await Job.list("english");
   const ranks = await Ranks.list();
   const level = tier(event.level);
-  const fire = Fire.trial(reference) ? await Fire.level() : null;
+  const fire = Fire.trial(reference) ? await Fire.flame() : null;
 
   return {
     saga,
@@ -168,6 +168,7 @@ export const trigger = async (client, chosen) => {
 
   const length = await span(event);
   const power = await required(event, length);
+  if (Fire.trial(event.id)) await Fire.settle(client);
   const id = await Sagas.open(event.id, power, length === null ? null : length / 1e3);
   await Events.count(event.id);
   schedule(client, id, length);
@@ -222,16 +223,17 @@ export const suggest = async (interaction) => {
   await interaction.respond(choices);
 };
 
-const depart = async (client, user, locale, Frame) => {
+const depart = async (user, locale, Frame) => {
   const engaged = await Participants.engaged(user);
+  const left = [];
   const lines = [];
   for (const { id, event, title } of engaged) {
     await Participants.leave(id, user);
-    await publish(client, id);
     const translation = await Events.translation(event, locale);
+    left.push(id);
     lines.push(Strings.inject(Frame.pulled, { saga: translation?.title || title }));
   }
-  return lines;
+  return { left, lines };
 };
 
 export const join = async (interaction) => {
@@ -255,16 +257,20 @@ export const join = async (interaction) => {
   const favoured = bonuses.includes(job);
   const gear = await Inventory.power(member.id);
   const boost = await Buff.of(member.id);
-  const power = Math.round((Number(experience) + Number(adventure) + gear) * (favoured ? 2 : 1) * (1 + boost / 100));
+  const fire = await Fire.level(client);
+  const own = ((Number(experience) + Number(adventure)) * fire) / 100;
+  const power = Math.ceil((own + gear) * (favoured ? 2 : 1) * (1 + boost / 100));
 
   const joined = await Participants.join(id, member.id, job, power);
   if (!joined) return interaction.reply({ content: Frame.already, flags });
 
-  const pulled = Number(automatic) ? await depart(client, member.id, locale, Frame) : [];
+  const { left, lines } = Number(automatic) ? await depart(member.id, locale, Frame) : { left: [], lines: [] };
   const buffed = boost && Strings.inject(Frame.buffed, { power: boost });
-  const content = [pick(Joined), favoured && Frame.bonus, buffed, ...pulled].filter(Boolean).join("\n\n");
+  const dimmed = fire < 100 && Strings.inject(Frame.dimmed, { fire: Math.ceil(fire) });
+  const content = [pick(Joined), favoured && Frame.bonus, buffed, dimmed, ...lines].filter(Boolean).join("\n\n");
   await interaction.reply({ content, flags });
 
+  for (const saga of left) await publish(client, saga);
   await publish(client, id);
 };
 
@@ -362,7 +368,7 @@ export const close = async (client, id) => {
   await publish(client, id);
   await promote(client, before);
 
-  if (!success && (await Fire.attack(event)) && !(await Fire.burning())) await quench(client);
+  if (!success && (await Fire.attack(client, event)) && !(await Fire.burning())) await quench(client);
 };
 
 const quench = async (client) => {

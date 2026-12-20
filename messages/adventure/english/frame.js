@@ -17,6 +17,7 @@ export default {
   pulled: "You leave **%saga** to answer this call. The hours you gave there still count.",
   bonus: "Your class is favoured here: your strength counts twice.",
   buffed: "A blessing is upon you: your strength rises by %power %.",
+  dimmed: "The Bonfire burns at %fire %, and your own strength burns with it. Only your gear keeps its full weight.",
   fields: {
     level: "Difficulty",
     departure: "Departure",

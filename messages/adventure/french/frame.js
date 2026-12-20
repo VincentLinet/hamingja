@@ -18,6 +18,8 @@ export default {
   pulled: "Tu quittes **%saga** pour répondre à cet appel. Les heures que tu y as données comptent toujours.",
   bonus: "Ta classe est favorisée ici : ta force compte double.",
   buffed: "Une bénédiction est sur toi : ta force augmente de %power %.",
+  dimmed:
+    "Le Feu de joie brûle à %fire %, et ta propre force brûle avec lui. Seul ton équipement garde tout son poids.",
   fields: {
     level: "Difficulté",
     departure: "Départ",
