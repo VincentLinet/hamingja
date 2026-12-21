@@ -20,3 +20,6 @@ export { default as adventure } from "./adventure";
 export { default as land } from "./land";
 export { default as board } from "./board";
 export { default as bonfire } from "./bonfire";
+export { default as eat } from "./eat";
+export { default as drink } from "./drink";
+export { default as gift } from "./gift";

@@ -26,7 +26,17 @@ export const gear = async (query) =>
     FROM stock
     JOIN item ON item.id = stock.item
     WHERE stock.quantity > 0
-      AND item.slot IS NOT NULL
+      AND item.slot NOT IN ('meal', 'drink')
+      AND item.title LIKE ${`%${query}%`}
+    ORDER BY item.title
+    LIMIT 25;`.execute();
+
+export const courses = async (slot, query) =>
+  sql`SELECT item.id, item.title, item.slot
+    FROM stock
+    JOIN item ON item.id = stock.item
+    WHERE stock.quantity > 0
+      AND item.slot = ${slot}
       AND item.title LIKE ${`%${query}%`}
     ORDER BY item.title
     LIMIT 25;`.execute();

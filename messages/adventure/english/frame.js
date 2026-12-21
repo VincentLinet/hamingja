@@ -18,6 +18,42 @@ export default {
   bonus: "Your class is favoured here: your strength counts twice.",
   buffed: "A blessing is upon you: your strength rises by %power %.",
   dimmed: "The Bonfire burns at %fire %, and your own strength burns with it. Only your gear keeps its full weight.",
+  fed: "What you ate and drank (%items) gives its strength to this quest. It is spent when you leave it.",
+  search: "Search the spoils",
+  spoils: {
+    found: "You search the spoils and find **%item**. It is in your pack.",
+    nothing: [
+      "You turn over every hide and every broken spear, and find nothing worth keeping.",
+      "Ashes, mud and a torn strap. Whatever was worth taking, someone took it before you.",
+      "You search until your fingers are numb. Nothing. Hamingja ruffles their feathers in sympathy."
+    ],
+    searched: [
+      "You have already searched these spoils. Hamingja stands on the pile and will not let you dig twice.",
+      "Back again? Hamingja clacks their beak: one search each, that is the custom.",
+      "You already took your share of this one. Leave some for the others.",
+      "Hamingja tilts their head at you. They remember: you have searched here already.",
+      "The pile has nothing left for you. You had your turn."
+    ],
+    outsider: "You were not part of this company: these spoils are not yours to search.",
+    unsettled: "There is nothing to search here.",
+    equip: "Equip",
+    pack: "Pack it as a gift",
+    packed: "You wrap **%item** with care. It waits in your pack, marked as a gift.",
+    unpackable: "Pieces are only packed during the feast and on Yule Day.",
+    lost: "That piece is no longer in your pack."
+  },
+  gift: {
+    closed: "Gifts are only given on Yule Day.",
+    self: "Hamingja looks at you for a long time. A gift is given to someone else.",
+    nobody: "Only a member of the Clan can receive a gift.",
+    missing: "That piece is not in your pack, or you are wearing it.",
+    given: [
+      "%giver hands %receiver a gift. The wrapping falls away: **%item**! Hamingja sings a little song about it.",
+      "%giver sets a parcel in %receiver's hands. Inside, **%item**. The whole fire cheers.",
+      "A gift from %giver to %receiver, torn open at once: **%item**. Hamingja nods, very pleased with everyone.",
+      "%receiver unwraps %giver's present by the Bonfire and holds up **%item** for all to see."
+    ]
+  },
   fields: {
     level: "Difficulty",
     departure: "Departure",
@@ -110,6 +146,16 @@ export default {
     restored: "You take off **%item** and return it to the Clan stores.",
     gone: "The Clan stores no longer hold that piece.",
     stores: "Clan stores",
+    packed: "(Packed)",
+    eaten: "You eat **%item**: +%power power at the next quest you join.",
+    drunk: "You drink **%item**: +%power power at the next quest you join.",
+    full: {
+      meal: "You have already eaten **%item**. It counts at the next quest you join.",
+      drink: "You already have **%item** in hand. It counts at the next quest you join."
+    },
+    course: "**%item** is eaten or drunk, not worn: use /eat or /drink.",
+    unserved: "That is not on the table.",
+    wrapped: "**%item** is packed as a gift: give it with /gift on Yule Day.",
     slots: {
       twohand: "Two hands",
       mainhand: "Main hand",
@@ -120,7 +166,9 @@ export default {
       hands: "Hands",
       legs: "Legs",
       feet: "Feet",
-      accessory: "Accessories"
+      accessory: "Accessories",
+      meal: "Meal",
+      drink: "Drink"
     }
   },
   stock: {

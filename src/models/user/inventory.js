@@ -1,14 +1,18 @@
 import sql from "@/libs/database/sql";
 
+const COURSES = ["meal", "drink"];
+
 export const list = async (user) =>
-  sql`SELECT inventory.id, inventory.item, inventory.equipped, inventory.borrowed, item.title, item.power, item.slot
+  sql`SELECT inventory.id, inventory.item, inventory.equipped, inventory.borrowed, inventory.packed, item.title,
+      item.power, item.slot
     FROM inventory
     JOIN item ON item.id = inventory.item
     WHERE inventory.user = ${user}
     ORDER BY item.id, inventory.id;`.execute();
 
 export const one = async (id, user) =>
-  sql`SELECT inventory.id, inventory.item, inventory.equipped, inventory.borrowed, item.title, item.power, item.slot
+  sql`SELECT inventory.id, inventory.item, inventory.equipped, inventory.borrowed, inventory.packed, item.title,
+      item.power, item.slot
     FROM inventory
     JOIN item ON item.id = inventory.item
     WHERE inventory.id = ${id}
@@ -20,7 +24,8 @@ export const search = async (user, query, equipped) =>
     JOIN item ON item.id = inventory.item
     WHERE inventory.user = ${user}
       AND inventory.equipped = ${equipped}
-      AND item.slot IS NOT NULL
+      AND inventory.packed = 0
+      AND item.slot NOT IN (${COURSES})
       AND item.title LIKE ${`%${query}%`}
     GROUP BY item.id, item.title, item.slot
     ORDER BY item.title
@@ -31,7 +36,8 @@ export const power = async (user) =>
     FROM inventory
     JOIN item ON item.id = inventory.item
     WHERE inventory.user = ${user}
-      AND inventory.equipped = 1;`.execute(([{ power }]) => Number(power));
+      AND inventory.equipped = 1
+      AND inventory.consumed IS NULL;`.execute(([{ power }]) => Number(power));
 
 export const outfit = async (user, titles) =>
   sql`INSERT INTO inventory (user, item, equipped)
@@ -61,7 +67,87 @@ export const release = async (ids) => sql`DELETE FROM inventory WHERE id IN (${i
 
 export const give = async (user, item, saga) =>
   sql`INSERT INTO inventory (user, item, equipped, saga)
-    VALUES (${user}, ${item}, 0, ${saga});`.execute();
+    VALUES (${user}, ${item}, 0, ${saga});`.execute(({ insertId }) => insertId);
+
+export const served = async (user, slot) =>
+  sql`SELECT inventory.id, item.title, item.power
+    FROM inventory
+    JOIN item ON item.id = inventory.item
+    WHERE inventory.user = ${user}
+      AND inventory.equipped = 1
+      AND item.slot = ${slot};`.execute(([piece]) => piece);
+
+export const courses = async (user, slot, query) =>
+  sql`SELECT MIN(inventory.id) AS id, item.title, item.slot
+    FROM inventory
+    JOIN item ON item.id = inventory.item
+    WHERE inventory.user = ${user}
+      AND inventory.equipped = 0
+      AND inventory.packed = 0
+      AND item.slot = ${slot}
+      AND item.title LIKE ${`%${query}%`}
+    GROUP BY item.id, item.title, item.slot
+    ORDER BY item.title
+    LIMIT 25;`.execute();
+
+export const serve = async (user, item) =>
+  sql`INSERT INTO inventory (user, item, equipped)
+    VALUES (${user}, ${item}, 1);`.execute();
+
+export const plates = async (user) =>
+  sql`SELECT item.title
+    FROM inventory
+    JOIN item ON item.id = inventory.item
+    WHERE inventory.user = ${user}
+      AND inventory.equipped = 1
+      AND inventory.consumed IS NULL
+      AND item.slot IN (${COURSES})
+    ORDER BY item.slot;`.execute((rows) => rows.map(({ title }) => title));
+
+export const consume = async (user, saga) =>
+  sql`UPDATE inventory
+    JOIN item ON item.id = inventory.item
+    SET inventory.consumed = ${saga}
+    WHERE inventory.user = ${user}
+      AND inventory.equipped = 1
+      AND inventory.consumed IS NULL
+      AND item.slot IN (${COURSES});`.execute();
+
+export const digest = async (saga, user) =>
+  sql`DELETE FROM inventory
+    WHERE consumed = ${saga}`
+    .appendIf(user, sql`AND user = ${user}`)
+    .append(sql`;`)
+    .execute();
+
+export const spare = async (saga) => sql`UPDATE inventory SET consumed = NULL WHERE consumed = ${saga};`.execute();
+
+export const wrap = async (id, user) =>
+  sql`UPDATE inventory
+    SET packed = 1
+    WHERE id = ${id}
+      AND user = ${user}
+      AND equipped = 0
+      AND borrowed = 0;`.execute(({ affectedRows }) => affectedRows === 1);
+
+export const gifts = async (user, query) =>
+  sql`SELECT inventory.id, item.title, item.slot, inventory.packed
+    FROM inventory
+    JOIN item ON item.id = inventory.item
+    WHERE inventory.user = ${user}
+      AND inventory.equipped = 0
+      AND inventory.borrowed = 0
+      AND item.title LIKE ${`%${query}%`}
+    ORDER BY inventory.packed DESC, item.title, inventory.id
+    LIMIT 25;`.execute();
+
+export const hand = async (id, from, to) =>
+  sql`UPDATE inventory
+    SET user = ${to}, packed = 0
+    WHERE id = ${id}
+      AND user = ${from}
+      AND equipped = 0
+      AND borrowed = 0;`.execute(({ affectedRows }) => affectedRows === 1);
 
 export const claim = async (item) =>
   sql`UPDATE item
@@ -75,7 +161,8 @@ export const breakable = async (user) =>
     JOIN item ON item.id = inventory.item
     WHERE inventory.user = ${user}
       AND inventory.equipped = 1
-      AND item.rarity = 'common';`.execute();
+      AND item.rarity = 'common'
+      AND item.slot NOT IN (${COURSES});`.execute();
 
 export const shatter = async ({ id, item }, user, saga) => {
   await sql`DELETE FROM inventory WHERE id = ${id};`.execute();

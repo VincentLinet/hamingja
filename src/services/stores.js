@@ -10,7 +10,11 @@ const { MessageFlags, ButtonStyle } = Discord;
 
 const flags = MessageFlags.Ephemeral;
 
-const SECTIONS = { all: () => true, gear: ({ slot }) => Boolean(slot), resources: ({ slot }) => !slot };
+const COURSES = ["meal", "drink"];
+
+const worn = ({ slot }) => Boolean(slot) && !COURSES.includes(slot);
+
+const SECTIONS = { all: () => true, gear: worn, resources: (item) => !worn(item) };
 
 const tab = (section, locale, current, label) =>
   new Discord.ButtonBuilder()

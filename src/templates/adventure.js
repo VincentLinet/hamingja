@@ -73,6 +73,13 @@ const leave = (id, locale, text) =>
     .setLabel(text.leave)
     .setEmoji("🚪");
 
+const search = (id, locale, text) =>
+  new Discord.ButtonBuilder()
+    .setCustomId(`adventure:search:${id}:${locale}`)
+    .setStyle(ButtonStyle.Success)
+    .setLabel(text.search)
+    .setEmoji("🔍");
+
 const translation =
   (id) =>
   ({ locale, label, emoji }) =>
@@ -82,9 +89,10 @@ const translation =
       .setLabel(label)
       .setEmoji(emoji);
 
-const buttons = ({ saga, event, locale, languages, text }) => [
+const buttons = ({ saga, event, spoils, participants, locale, languages, text }) => [
   ...(saga.status === "open" ? [join(saga.id, locale, text.Frame, event)] : []),
   ...(saga.status === "open" && !Number(event.automatic) ? [leave(saga.id, locale, text.Frame)] : []),
+  ...(saga.status === "success" && spoils && participants.length ? [search(saga.id, locale, text.Frame)] : []),
   ...languages.map(translation(saga.id))
 ];
 

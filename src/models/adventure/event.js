@@ -129,7 +129,7 @@ export const buff = async (id) =>
     WHERE event = ${id};`.execute(([buff]) => buff);
 
 export const loot = async (id) =>
-  sql`SELECT item.id, item.rarity, event_loot.chance
+  sql`SELECT item.id, item.title, item.rarity, event_loot.chance
     FROM event_loot
     JOIN item ON item.id = event_loot.item
     WHERE event_loot.event = ${id};`.execute();

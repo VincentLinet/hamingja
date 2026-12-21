@@ -20,6 +20,42 @@ export default {
   buffed: "Une bénédiction est sur toi : ta force augmente de %power %.",
   dimmed:
     "Le Feu de joie brûle à %fire %, et ta propre force brûle avec lui. Seul ton équipement garde tout son poids.",
+  fed: "Ce que tu as mangé et bu (%items) donne sa force à cette quête. Ce sera consommé quand tu la quitteras.",
+  search: "Fouiller le butin",
+  spoils: {
+    found: "Tu fouilles le butin et trouves **%item**. C'est dans ton sac.",
+    nothing: [
+      "Tu retournes chaque peau et chaque lance brisée, et ne trouves rien qui vaille d'être gardé.",
+      "Des cendres, de la boue et une lanière déchirée. Ce qui valait la peine, quelqu'un l'a pris avant toi.",
+      "Tu fouilles jusqu'à ne plus sentir tes doigts. Rien. Hamingja ébouriffe ses plumes, par compassion."
+    ],
+    searched: [
+      "Tu as déjà fouillé ce butin. Hamingja se tient sur le tas et ne te laissera pas creuser deux fois.",
+      "Encore toi ? Hamingja claque du bec : une fouille chacun, c'est la coutume.",
+      "Tu as déjà pris ta part de celui-ci. Laisses-en pour les autres.",
+      "Hamingja penche la tête vers toi. Iel s'en souvient : tu as déjà fouillé ici.",
+      "Le tas n'a plus rien pour toi. Tu as eu ton tour."
+    ],
+    outsider: "Tu ne faisais pas partie de cette compagnie : ce butin n'est pas à toi de fouiller.",
+    unsettled: "Il n'y a rien à fouiller ici.",
+    equip: "S'équiper",
+    pack: "L'emballer en cadeau",
+    packed: "Tu emballes **%item** avec soin. Il attend dans ton sac, marqué comme cadeau.",
+    unpackable: "On n'emballe des pièces que pendant le festin et le Jour de Yule.",
+    lost: "Cette pièce n'est plus dans ton sac."
+  },
+  gift: {
+    closed: "Les présents ne s'offrent que le Jour de Yule.",
+    self: "Hamingja te regarde longuement. Un présent, ça s'offre à quelqu'un d'autre.",
+    nobody: "Seul un membre du Clan peut recevoir un présent.",
+    missing: "Cette pièce n'est pas dans ton sac, ou tu la portes.",
+    given: [
+      "%giver tend un présent à %receiver. L'emballage tombe : **%item** ! Hamingja en chante une petite chanson.",
+      "%giver pose un paquet entre les mains de %receiver. Dedans, **%item**. Tout le feu applaudit.",
+      "Un présent de %giver pour %receiver, déchiré aussitôt : **%item**. Hamingja hoche la tête, aux anges.",
+      "%receiver déballe le présent de %giver près du Feu de joie et brandit **%item** pour que tous le voient."
+    ]
+  },
   fields: {
     level: "Difficulté",
     departure: "Départ",
@@ -112,6 +148,16 @@ export default {
     restored: "Tu retires **%item** et le rends aux réserves du Clan.",
     gone: "Les réserves du Clan n'ont plus cette pièce.",
     stores: "Réserves du Clan",
+    packed: "(Emballé)",
+    eaten: "Tu manges **%item** : +%power de puissance à la prochaine quête que tu rejoins.",
+    drunk: "Tu bois **%item** : +%power de puissance à la prochaine quête que tu rejoins.",
+    full: {
+      meal: "Tu as déjà mangé **%item**. Il compte à la prochaine quête que tu rejoins.",
+      drink: "Tu as déjà **%item** en main. Il compte à la prochaine quête que tu rejoins."
+    },
+    course: "**%item** se mange ou se boit, il ne se porte pas : utilise /eat ou /drink.",
+    unserved: "Ce n'est pas sur la table.",
+    wrapped: "**%item** est emballé en cadeau : offre-le avec /gift le Jour de Yule.",
     slots: {
       twohand: "Deux mains",
       mainhand: "Main principale",
@@ -122,7 +168,9 @@ export default {
       hands: "Mains",
       legs: "Jambes",
       feet: "Pieds",
-      accessory: "Accessoires"
+      accessory: "Accessoires",
+      meal: "Repas",
+      drink: "Boisson"
     }
   },
   stock: {

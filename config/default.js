@@ -47,6 +47,7 @@ export default {
       order: [1, 2, 147, 152, 3, 148, 149, 7, 11, 153]
     },
     wear: { kinds: ["battle", "hunt", "voyage"], success: 0.05, failure: 0.1 },
+    feast: { events: [1620, 1621], gift: 1621 },
     fire: {
       event: 1601,
       wood: 1,

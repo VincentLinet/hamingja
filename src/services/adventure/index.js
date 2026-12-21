@@ -24,6 +24,7 @@ import * as Buff from "@/services/adventure/buff";
 import * as Wall from "@/services/adventure/wall";
 import * as Fire from "@/services/adventure/fire";
 import * as Notice from "@/services/adventure/notice";
+import * as Spoils from "@/services/adventure/spoils";
 import * as Route from "@/services/channel/route";
 import * as Sky from "@/services/sky";
 import * as Template from "@/templates/adventure";
@@ -65,6 +66,7 @@ const gather = async (id, locale) => {
   const ranks = await Ranks.list();
   const level = tier(event.level);
   const fire = Fire.trial(reference) ? await Fire.flame() : null;
+  const spoils = (await Events.loot(reference)).length > 0;
 
   return {
     saga,
@@ -81,6 +83,7 @@ const gather = async (id, locale) => {
     ranks,
     level,
     fire,
+    spoils,
     locale
   };
 };
@@ -229,6 +232,7 @@ const depart = async (user, locale, Frame) => {
   const lines = [];
   for (const { id, event, title } of engaged) {
     await Participants.leave(id, user);
+    await Pieces.digest(id, user);
     const translation = await Events.translation(event, locale);
     left.push(id);
     lines.push(Strings.inject(Frame.pulled, { saga: translation?.title || title }));
@@ -263,11 +267,14 @@ export const join = async (interaction) => {
 
   const joined = await Participants.join(id, member.id, job, power);
   if (!joined) return interaction.reply({ content: Frame.already, flags });
+  const plates = await Pieces.plates(member.id);
+  await Pieces.consume(member.id, id);
 
   const { left, lines } = Number(automatic) ? await depart(member.id, locale, Frame) : { left: [], lines: [] };
   const buffed = boost && Strings.inject(Frame.buffed, { power: boost });
   const dimmed = fire < 100 && Strings.inject(Frame.dimmed, { fire: Math.ceil(fire) });
-  const content = [pick(Joined), favoured && Frame.bonus, buffed, dimmed, ...lines].filter(Boolean).join("\n\n");
+  const fed = plates.length && Strings.inject(Frame.fed, { items: plates.join(", ") });
+  const content = [pick(Joined), favoured && Frame.bonus, buffed, dimmed, fed, ...lines].filter(Boolean).join("\n\n");
   await interaction.reply({ content, flags });
 
   for (const saga of left) await publish(client, saga);
@@ -280,9 +287,15 @@ export const leave = async (interaction) => {
   const { Frame } = Text.load(locale);
 
   const left = await Participants.leave(id, user.id);
+  if (left) await Pieces.digest(id, user.id);
   await interaction.reply({ content: left ? Frame.left : Frame.away, flags });
 
   if (left) await publish(client, id);
+};
+
+export const search = async (interaction) => {
+  const found = await Spoils.search(interaction);
+  if (found) await publish(interaction.client, interaction.customId.split(":")[2]);
 };
 
 export const translate = async (interaction) => {
@@ -307,20 +320,6 @@ const reward = async (context, amount) => {
     if (given) groups.set(given, [...(groups.get(given) ?? []), user]);
   }
   for (const [given, users] of groups) await Members.increase(users, given);
-};
-
-const strongest = (participants) =>
-  participants.reduce((best, one) => (Number(one.power) > Number(best.power) ? one : best));
-
-const drop = async ({ event, participants, saga }) => {
-  const loot = await Events.loot(event.id);
-  for (const { id, rarity, chance } of loot) {
-    if (Math.random() >= Number(chance)) continue;
-    const legendary = rarity === "legendary";
-    if (legendary && !(await Pieces.claim(id))) continue;
-    const { user } = legendary ? strongest(participants) : pick(participants);
-    await Pieces.give(user, id, saga.id);
-  }
 };
 
 const breakage = async ({ event, participants, saga }, success) => {
@@ -356,8 +355,8 @@ export const close = async (client, id) => {
 
   await reward(context, earned({ status: success ? "success" : "failure" }, level));
   if (Party.major(context)) await Participants.settle(id);
+  await Pieces.digest(id);
 
-  if (success) await drop(context);
   if (success && buff) await Buff.grant(context);
   await breakage(context, success);
   if (success && rewards.length) await Stock.add(rewards.map(({ id, quantity }) => [id, quantity]));
@@ -390,6 +389,7 @@ export const cancel = async (client, id) => {
 
   const event = await Events.one(saga.event);
   if (!(await Sagas.remove(id))) return;
+  await Pieces.spare(id);
   await Events.uncount(event.id);
   if (Wall.trial(event)) await Wall.release();
   if (!Number(event.automatic) && !event.season && !(await Queue.waiting(event.id))) await Queue.push(event.id);
