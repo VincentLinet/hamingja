@@ -1,6 +1,6 @@
 import { jest } from "@jest/globals";
 
-const Events = { candidates: jest.fn(), weights: jest.fn(), one: jest.fn(async (id) => ({ id })) };
+const Events = { candidates: jest.fn(), weights: jest.fn(), pulls: jest.fn(), one: jest.fn(async (id) => ({ id })) };
 
 jest.unstable_mockModule("@/models/adventure/event", () => Events);
 jest.unstable_mockModule("config", () => ({
@@ -19,6 +19,7 @@ const draws = async (count, sky) => {
 
 beforeEach(() => {
   Events.weights.mockResolvedValue([{ id: 1, weight: 10 }]);
+  Events.pulls.mockResolvedValue([]);
 });
 
 describe("draw", () => {
@@ -63,6 +64,42 @@ describe("draw", () => {
     const share = picked.filter((id) => id === 2).length / picked.length;
     expect(share).toBeGreaterThan(0.05);
     expect(share).toBeLessThan(0.16);
+  });
+
+  test("weighs the Wall's gathering only in the common pool", async () => {
+    Events.weights.mockResolvedValue([
+      { id: 1, weight: 10, gathering: 0 },
+      { id: 2, weight: 10, gathering: 50 }
+    ]);
+    Events.candidates.mockResolvedValue([
+      quest(1),
+      quest(2, { tags: [2] }),
+      quest(3, { season: "solstice" }),
+      quest(4, { season: "solstice", tags: [2] })
+    ]);
+    const picked = await draws(4000, { night: false, seasons: ["solstice"] });
+    const share = (id) => picked.filter((one) => one === id).length / picked.length;
+    expect(share(4) / (share(3) + share(4))).toBeLessThan(0.6);
+    expect(share(2) / (share(1) + share(2))).toBeGreaterThan(0.7);
+  });
+
+  test("takes an open major's share of the draws from its tag first, and only while it is open", async () => {
+    Events.weights.mockResolvedValue([
+      { id: 1, weight: 10 },
+      { id: 9, weight: 0 }
+    ]);
+    Events.candidates.mockResolvedValue([
+      quest(1),
+      quest(2, { sky: "night" }),
+      quest(3, { sky: "night", tags: [1, 9] })
+    ]);
+    const share = (picked) => picked.filter((id) => id === 3).length / picked.length;
+    Events.pulls.mockResolvedValue([{ tag: 9, share: 0.75 }]);
+    const pulled = share(await draws(4000, { night: true, seasons: [] }));
+    expect(pulled).toBeGreaterThan(0.75);
+    expect(pulled).toBeLessThan(0.85);
+    Events.pulls.mockResolvedValue([]);
+    expect(share(await draws(4000, { night: true, seasons: [] }))).toBeLessThan(0.25);
   });
 
   test("draws nothing without candidates", async () => {

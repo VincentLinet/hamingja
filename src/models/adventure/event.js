@@ -56,16 +56,27 @@ export const candidates = async (sky, seasons) =>
   );
 
 export const weights = async () =>
-  sql`SELECT tag.id, tag.weight + COALESCE(SUM(building_tag.weight), 0) + IF(tag.title = ${gathering.tag} AND`
+  sql`SELECT tag.id, tag.weight + COALESCE(SUM(building_tag.weight), 0) AS weight, IF(tag.title = ${gathering.tag} AND`
     .append(WALLING)
     .append(
-      sql`, ${gathering.weight}, 0) AS weight
+      sql`, ${gathering.weight}, 0) AS gathering
     FROM tag
     LEFT JOIN land_building ON land_building.built = 1
     LEFT JOIN building_tag ON building_tag.building = land_building.building AND building_tag.tag = tag.id
     GROUP BY tag.id, tag.weight;`
     )
-    .execute((rows) => rows.map(({ id, weight }) => ({ id, weight: Number(weight) })));
+    .execute((rows) =>
+      rows.map(({ id, weight, gathering }) => ({ id, weight: Number(weight), gathering: Number(gathering) }))
+    );
+
+export const pulls = async () =>
+  sql`SELECT event.draw_tag AS tag, event.draw_share AS share
+    FROM saga
+    JOIN event ON event.id = saga.event
+    WHERE saga.status = 'open'
+      AND event.automatic = 0
+      AND event.draw_tag IS NOT NULL
+      AND event.draw_share > 0;`.execute((rows) => rows.map(({ tag, share }) => ({ tag, share: Number(share) / 100 })));
 
 export const seasonal = async (seasons) =>
   sql`SELECT id

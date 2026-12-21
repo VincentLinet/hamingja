@@ -50,7 +50,8 @@ export default {
     fire: {
       event: 1601,
       wood: 1,
-      decay: 5,
+      decay: 1,
+      every: 6e5,
       gain: 5,
       strike: 5,
       tag: "defense",

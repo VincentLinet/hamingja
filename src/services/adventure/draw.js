@@ -20,19 +20,26 @@ const weighted = (tags) => {
   return tags.find(({ weight }) => (roll -= weight) < 0) ?? tags.at(-1);
 };
 
-const pool = (events, { night, seasons }) => {
+const carrying = (events, tag) => events.filter(({ tags }) => tags.includes(tag));
+
+const pool = (events, { night, seasons }, pulls) => {
+  const pull = pulls.find(({ tag, share }) => carrying(events, tag).length && chance(share));
+  if (pull) return { events: carrying(events, pull.tag) };
+
   const dark = events.filter(({ sky }) => sky === "night");
-  if (night && dark.length && chance(shares.night)) return dark;
+  if (night && dark.length && chance(shares.night)) return { events: dark };
 
   const season = seasons.find((name) => chance(shares[name]) && events.some((event) => event.season === name));
-  if (season) return events.filter((event) => event.season === season);
+  if (season) return { events: events.filter((event) => event.season === season) };
 
   const common = events.filter(({ season, sky }) => !season && sky !== "night");
-  return common.length ? common : events;
+  return { events: common.length ? common : events, common: true };
 };
 
-const choose = (events, weights) => {
-  const tags = weights.filter(({ id, weight }) => weight > 0 && events.some((event) => event.tags.includes(id)));
+const choose = ({ events, common }, weights) => {
+  const tags = weights
+    .map(({ id, weight, gathering = 0 }) => ({ id, weight: common ? weight + gathering : weight }))
+    .filter(({ id, weight }) => weight > 0 && events.some((event) => event.tags.includes(id)));
   if (!tags.length || chance(wild)) return least(events);
 
   const { id } = weighted(tags);
@@ -43,6 +50,6 @@ export const pick = async (sky) => {
   const events = await Events.candidates(sky.night ? "night" : "day", sky.seasons);
   if (!events.length) return;
 
-  const chosen = choose(pool(events, sky), await Events.weights());
+  const chosen = choose(pool(events, sky, await Events.pulls()), await Events.weights());
   return Events.one(chosen.id);
 };
