@@ -25,7 +25,8 @@ export default {
     nothing: [
       "You turn over every hide and every broken spear, and find nothing worth keeping.",
       "Ashes, mud and a torn strap. Whatever was worth taking, someone took it before you.",
-      "You search until your fingers are numb. Nothing. Hamingja ruffles their feathers in sympathy."
+      "You search until your fingers are numb. Nothing. Hamingja ruffles their feathers in sympathy.",
+      "Hamingja mimics you searching the spoils of war, then chirps mirthfully, before flying away."
     ],
     searched: [
       "You have already searched these spoils. Hamingja stands on the pile and will not let you dig twice.",

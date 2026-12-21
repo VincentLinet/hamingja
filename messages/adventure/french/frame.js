@@ -27,7 +27,8 @@ export default {
     nothing: [
       "Tu retournes chaque peau et chaque lance brisée, et ne trouves rien qui vaille d'être gardé.",
       "Des cendres, de la boue et une lanière déchirée. Ce qui valait la peine, quelqu'un l'a pris avant toi.",
-      "Tu fouilles jusqu'à ne plus sentir tes doigts. Rien. Hamingja ébouriffe ses plumes, par compassion."
+      "Tu fouilles jusqu'à ne plus sentir tes doigts. Rien. Hamingja ébouriffe ses plumes, par compassion.",
+      "Hamingja imite ta fouille dans le butin de guerre, puis pépie joyeusement avant de s'envoler."
     ],
     searched: [
       "Tu as déjà fouillé ce butin. Hamingja se tient sur le tas et ne te laissera pas creuser deux fois.",

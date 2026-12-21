@@ -65,6 +65,15 @@ export const borrow = async (user, item) =>
 
 export const release = async (ids) => sql`DELETE FROM inventory WHERE id IN (${ids});`.execute();
 
+export const bestow = async (user, title) =>
+  sql`INSERT INTO inventory (user, item, equipped)
+    SELECT ${user}, item.id, 0
+    FROM item
+    WHERE item.title = ${title}
+      AND NOT EXISTS (SELECT 1 FROM inventory WHERE inventory.user = ${user} AND inventory.item = item.id);`.execute(
+    ({ affectedRows }) => affectedRows === 1
+  );
+
 export const give = async (user, item, saga) =>
   sql`INSERT INTO inventory (user, item, equipped, saga)
     VALUES (${user}, ${item}, 0, ${saga});`.execute(({ insertId }) => insertId);
