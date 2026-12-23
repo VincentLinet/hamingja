@@ -322,10 +322,11 @@ const reward = async (context, amount) => {
   for (const [given, users] of groups) await Members.increase(users, given);
 };
 
-const breakage = async ({ event, participants, saga }, success) => {
+const breakage = async (context, success) => {
+  const { event, saga } = context;
   if (!wear.kinds.includes(event.kind)) return;
   const chance = success ? wear.success : wear.failure;
-  for (const { user } of participants) {
+  for (const { user } of Party.rewarded(context)) {
     if (Math.random() >= chance) continue;
     const pieces = await Pieces.breakable(user);
     if (pieces.length) await Pieces.shatter(pick(pieces), user, saga.id);
@@ -357,7 +358,7 @@ export const close = async (client, id) => {
   if (Party.major(context)) await Participants.settle(id);
   await Pieces.digest(id);
 
-  if (success && buff) await Buff.grant(context);
+  if (success && buff) await Buff.grant({ ...context, participants: Party.rewarded(context) });
   await breakage(context, success);
   if (success && rewards.length) await Stock.add(rewards.map(({ id, quantity }) => [id, quantity]));
   if (success && event.followup) await Queue.push(event.followup);

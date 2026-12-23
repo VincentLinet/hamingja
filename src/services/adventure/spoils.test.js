@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals";
 
 const Sagas = { one: jest.fn() };
-const Events = { loot: jest.fn() };
+const Events = { loot: jest.fn(), one: jest.fn() };
 const Participants = { list: jest.fn() };
 const Searches = { mark: jest.fn() };
 const Pieces = { claim: jest.fn(), give: jest.fn(), one: jest.fn(), wrap: jest.fn() };
@@ -25,7 +25,8 @@ const labels = (reply) =>
 beforeEach(() => {
   jest.clearAllMocks();
   Sagas.one.mockResolvedValue({ id: 5, event: 1620, status: "success" });
-  Participants.list.mockResolvedValue([{ user: "7" }]);
+  Events.one.mockResolvedValue({ id: 1620, automatic: 0, payout: "time" });
+  Participants.list.mockResolvedValue([{ user: "7", present: 0, stayed: 0 }]);
   Searches.mark.mockResolvedValue(true);
   Events.loot.mockResolvedValue([{ id: 74, title: "Bark Mask", rarity: "common", chance: "1" }]);
   Pieces.give.mockResolvedValue(30);
@@ -40,6 +41,17 @@ describe("search", () => {
     await Spoils.search(interaction);
     expect(interaction.reply.mock.calls[0][0].content).toBe(Frame.spoils.outsider);
     expect(Searches.mark).not.toHaveBeenCalled();
+  });
+
+  test("turns away who left before the end when only those there at the end are rewarded", async () => {
+    Events.one.mockResolvedValue({ id: 1620, automatic: 0, payout: "end" });
+    const interaction = click("search", 5);
+    await Spoils.search(interaction);
+    expect(interaction.reply.mock.calls[0][0].content).toBe(Frame.spoils.outsider);
+
+    Participants.list.mockResolvedValue([{ user: "7", present: 0, stayed: 1 }]);
+    const stayed = click("search", 5);
+    expect(await Spoils.search(stayed)).toBe(true);
   });
 
   test("lets each companion search once", async () => {

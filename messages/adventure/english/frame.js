@@ -77,6 +77,7 @@ export default {
   strength: "%total / %required",
   adventure: "+%amount adventure for each companion",
   share: "Up to +%amount adventure, by the time each companion gave",
+  stayed: "+%amount adventure for each companion still there at the end",
   buff: "+%power % strength for each companion, for %hours h",
   endless: "When it stands",
   nobody: "Nobody answered.",

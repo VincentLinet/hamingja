@@ -26,9 +26,16 @@ export const ratio = (context) => {
 
 export const success = (context) => context.participants.length > 0 && ratio(context) >= 1;
 
+export const payout = (context) => (major(context) ? (context.event.payout ?? "time") : "all");
+
+export const rewarded = (context) =>
+  payout(context) === "end"
+    ? context.participants.filter(({ present, stayed }) => Number(present) || Number(stayed))
+    : context.participants;
+
 export const shares = (context) => {
   const { participants, saga } = context;
-  if (!major(context)) return participants.map(({ user }) => [user, 1]);
+  if (payout(context) !== "time") return rewarded(context).map(({ user }) => [user, 1]);
   const length = Math.max(Date.now() / 1e3 - Number(saga.started), 1);
   return participants.map(({ user, presence }) => [user, Math.min(Number(presence) / length, 1)]);
 };

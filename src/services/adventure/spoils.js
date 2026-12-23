@@ -6,6 +6,7 @@ import * as Participants from "@/models/adventure/participant";
 import * as Searches from "@/models/adventure/search";
 import * as Pieces from "@/models/user/inventory";
 import * as Inventory from "@/services/user/inventory";
+import * as Party from "@/services/adventure/party";
 import * as Strings from "@/services/strings";
 import * as Text from "@/messages/adventure";
 
@@ -47,7 +48,8 @@ export const search = async (interaction) => {
 
   const saga = await Sagas.one(id);
   if (saga?.status !== "success") return reply(text.unsettled);
-  const participants = await Participants.list(id);
+  const event = await Events.one(saga.event);
+  const participants = Party.rewarded({ event, participants: await Participants.list(id) });
   if (!participants.some((participant) => String(participant.user) === user.id)) return reply(text.outsider);
   if (!(await Searches.mark(id, user.id))) return reply(pick(text.searched));
 

@@ -148,7 +148,7 @@ const resolved = (context, text) => {
   const count = Strings.inject(text.count, { count: participants.length });
   const loot = rewards.map(({ title, quantity }) => Strings.inject(text.item, { item: title, quantity })).join("\n");
   const strength = Strings.inject(text.strength, { total: Party.strength(context), required: saga.power });
-  const earned = Party.major(context) ? text.share : text.adventure;
+  const earned = { time: text.share, all: text.adventure, end: text.stayed }[Party.payout(context)];
 
   return [
     { name: text.fields.level, value: difficulty(event, text), inline: true },

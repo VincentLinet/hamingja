@@ -31,7 +31,7 @@ export const leave = async (saga, user) =>
 
 export const settle = async (saga) =>
   sql`UPDATE saga_participant
-    SET served = served +`
+    SET stayed = since IS NOT NULL, served = served +`
     .append(SPENT)
     .append(
       sql`, since = NULL
@@ -51,7 +51,7 @@ export const engaged = async (user) =>
       AND event.automatic = 0;`.execute();
 
 export const list = async (saga) =>
-  sql`SELECT saga, user, job, power, since IS NOT NULL AS present,
+  sql`SELECT saga, user, job, power, since IS NOT NULL AS present, stayed,
       user.experience + user.adventure AS points, served +`
     .append(SPENT)
     .append(
