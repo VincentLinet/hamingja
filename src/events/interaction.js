@@ -31,7 +31,6 @@ const execute = async (interaction) => {
   if (interaction.isButton() && id.startsWith("adventure:translate:")) return Adventure.translate(interaction);
   if (interaction.isButton() && id.startsWith("adventure:search:")) return Adventure.search(interaction);
   if (interaction.isButton() && id.startsWith("adventure:wear:")) return Spoils.wear(interaction);
-  if (interaction.isButton() && id.startsWith("adventure:wrap:")) return Spoils.wrap(interaction);
   if (interaction.isButton() && id.startsWith("stores:")) return Stores.browse(interaction);
   if (interaction.isStringSelectMenu() && id.startsWith("thing:vote:")) return Thing.vote(interaction);
   if (!available(interaction)) return;

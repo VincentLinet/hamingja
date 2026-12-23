@@ -32,12 +32,9 @@ const roll = async (event, user, saga) => {
 const button = (action, piece, locale, label, style) =>
   new Discord.ButtonBuilder().setCustomId(`adventure:${action}:${piece}:${locale}`).setLabel(label).setStyle(style);
 
-const row = (locale, text, packing) => (piece) =>
+const row = (locale, text) => (piece) =>
   new Discord.ActionRowBuilder().addComponents(
-    [
-      button("wear", piece.id, locale, `${text.equip} · ${piece.title}`.slice(0, 80), ButtonStyle.Primary),
-      packing && button("wrap", piece.id, locale, text.pack, ButtonStyle.Secondary)
-    ].filter(Boolean)
+    button("wear", piece.id, locale, `${text.equip} · ${piece.title}`.slice(0, 80), ButtonStyle.Primary)
   );
 
 export const search = async (interaction) => {
@@ -56,9 +53,8 @@ export const search = async (interaction) => {
   const found = await roll(saga.event, user.id, id);
   if (!found.length) return reply(pick(text.nothing));
 
-  const packing = await Inventory.feasting();
   const content = found.map(({ title }) => Strings.inject(text.found, { item: title })).join("\n");
-  const components = found.slice(0, ROWS).map(row(locale, text, packing));
+  const components = found.slice(0, ROWS).map(row(locale, text));
   await interaction.reply({ content, components, flags });
   return true;
 };
@@ -71,15 +67,4 @@ export const wear = async (interaction) => {
   const piece = await Pieces.one(id, user.id);
   if (!piece) return interaction.reply({ content: spoils.lost, flags });
   await interaction.reply({ content: await Inventory.wear(user.id, piece, false, inventory), flags });
-};
-
-export const wrap = async (interaction) => {
-  const { customId, user } = interaction;
-  const [, , id, locale] = customId.split(":");
-  const { spoils: text } = Text.load(locale).Frame;
-
-  if (!(await Inventory.feasting())) return interaction.reply({ content: text.unpackable, flags });
-  const piece = await Pieces.one(id, user.id);
-  if (!piece || !(await Pieces.wrap(id, user.id))) return interaction.reply({ content: text.lost, flags });
-  await interaction.reply({ content: Strings.inject(text.packed, { item: piece.title }), flags });
 };

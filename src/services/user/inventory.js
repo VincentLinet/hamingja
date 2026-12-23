@@ -36,9 +36,9 @@ const pick = (lines) => lines[Math.floor(Math.random() * lines.length)];
 
 const running = async (events) => (await Sagas.majors()).some(({ event }) => events.includes(Number(event)));
 
-export const feasting = async () => running(feast.events);
+const feasting = async () => running(feast.events);
 
-const gifting = async () => running([feast.gift]);
+const unwrapping = async () => Boolean(await Sagas.opened(feast.gift));
 
 export const power = async (user) => Models.power(user);
 
@@ -66,17 +66,19 @@ const worn = (items, text) => {
   return [...lines, `**${text.slots.accessory}** · ${accessories.join(", ") || text.bare}`, ...courses].join("\n");
 };
 
-const label = ({ title, packed }, text) => (Number(packed) ? `${title} ${text.packed}` : title);
+const wrapped = ({ packed }) => Boolean(Number(packed));
 
 const pack = (items, text) => {
   const counts = items
-    .filter(({ equipped }) => !Number(equipped))
-    .map((item) => ({ ...item, title: label(item, text) }))
+    .filter((item) => !Number(item.equipped) && !wrapped(item))
     .reduce((acc, { title, power }) => ({ ...acc, [title]: { power, quantity: (acc[title]?.quantity ?? 0) + 1 } }), {});
 
-  return Object.entries(counts)
-    .map(([item, { quantity, power }]) => Strings.inject(text.line, { item, quantity, power }))
-    .join("\n");
+  const lines = Object.entries(counts).map(([item, { quantity, power }]) =>
+    Strings.inject(text.line, { item, quantity, power })
+  );
+  const presents = items.filter(wrapped).map(({ packed }) => Strings.inject(text.present, { giver: `<@${packed}>` }));
+
+  return [...lines, ...presents].join("\n");
 };
 
 export const show = async (interaction) => {
@@ -231,7 +233,7 @@ export const gift = async (interaction) => {
   const { gift: text } = Text.load(Locale.of(channelId)).Frame;
   const receiver = options.getUser("member");
 
-  if (!(await gifting())) return interaction.reply({ content: text.closed, flags });
+  if (!(await feasting())) return interaction.reply({ content: text.closed, flags });
   if (receiver.id === user.id) return interaction.reply({ content: text.self, flags });
   if (receiver.bot) return interaction.reply({ content: text.nobody, flags });
 
@@ -239,20 +241,72 @@ export const gift = async (interaction) => {
   if (!piece) return interaction.reply({ content: text.missing, flags });
 
   await User.create(receiver.id);
-  if (!(await Models.hand(piece.id, user.id, receiver.id))) return interaction.reply({ content: text.missing, flags });
+  if (!(await Models.pack(piece.id, user.id, receiver.id))) return interaction.reply({ content: text.missing, flags });
+
+  const content = Strings.inject(pick(text.packed), { giver: `<@${user.id}>`, receiver: `<@${receiver.id}>` });
+  await interaction.reply({ content, allowedMentions: { users: [receiver.id] } });
+};
+
+export const open = async (interaction) => {
+  const { user, options, channelId } = interaction;
+  const { gift: text } = Text.load(Locale.of(channelId)).Frame;
+
+  if (!(await unwrapping())) return interaction.reply({ content: text.early, flags });
+
+  const piece = await Models.one(options.getInteger("present"), user.id);
+  if (!piece || !wrapped(piece) || !(await Models.unwrap(piece.id, user.id)))
+    return interaction.reply({ content: text.unknown, flags });
 
   const content = Strings.inject(pick(text.given), {
-    giver: `<@${user.id}>`,
-    receiver: `<@${receiver.id}>`,
+    giver: `<@${piece.packed}>`,
+    receiver: `<@${user.id}>`,
     item: piece.title
   });
-  await interaction.reply({ content, allowedMentions: { users: [receiver.id] } });
+  await interaction.reply({ content, allowedMentions: { users: [piece.packed] } });
+};
+
+export const wrappings = async (interaction) => {
+  const { user, client, channelId } = interaction;
+  const { gift: text } = Text.load(Locale.of(channelId)).Frame;
+  const pieces = await Models.presents(user.id);
+  const choices = await Promise.all(
+    pieces.map(async ({ id, packed }) => {
+      const giver = await client.users.fetch(packed).catch(() => null);
+      const name = giver?.displayName ?? text.someone;
+      return { name: Strings.inject(text.choice, { giver: name }).slice(0, 100), value: Number(id) };
+    })
+  );
+  await interaction.respond(choices);
+};
+
+export const drop = async (interaction) => {
+  const { user, options, channelId } = interaction;
+  const { drop: text } = Text.load(Locale.of(channelId)).Frame;
+  const reply = (content) => interaction.reply({ content, flags });
+
+  const piece = await Models.one(options.getInteger("item"), user.id);
+  if (!piece || Number(piece.equipped) || Number(piece.borrowed) || Number(piece.packed)) return reply(text.missing);
+  if (piece.rarity !== "common") return reply(Strings.inject(text.kept, { item: piece.title }));
+
+  const quantity = await Models.discard(user.id, piece.item, options.getInteger("quantity") ?? 1);
+  await Stock.add([[piece.item, quantity]]);
+  await reply(Strings.inject(text.dropped, { item: piece.title, quantity }));
+};
+
+export const spares = async (interaction) => {
+  const { user, options } = interaction;
+  const { drop: text } = Text.load(Locale.of(interaction.channelId)).Frame;
+  const pieces = await Models.spares(user.id, options.getFocused());
+  const choices = pieces.map(({ id, title, quantity }) => ({
+    name: Strings.inject(text.choice, { item: title, quantity }).slice(0, 100),
+    value: Number(id)
+  }));
+  await interaction.respond(choices);
 };
 
 export const presents = async (interaction) => {
   const { user, options } = interaction;
   const text = frame(interaction);
   const pieces = await Models.gifts(user.id, options.getFocused());
-  const choices = pieces.map((piece) => option(text)({ ...piece, title: label(piece, text) }));
-  await interaction.respond(choices.slice(0, 25));
+  await interaction.respond(pieces.map(option(text)));
 };

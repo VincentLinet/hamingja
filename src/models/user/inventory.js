@@ -12,7 +12,7 @@ export const list = async (user) =>
 
 export const one = async (id, user) =>
   sql`SELECT inventory.id, inventory.item, inventory.equipped, inventory.borrowed, inventory.packed, item.title,
-      item.power, item.slot
+      item.power, item.slot, item.rarity
     FROM inventory
     JOIN item ON item.id = inventory.item
     WHERE inventory.id = ${id}
@@ -131,32 +131,66 @@ export const digest = async (saga, user) =>
 
 export const spare = async (saga) => sql`UPDATE inventory SET consumed = NULL WHERE consumed = ${saga};`.execute();
 
-export const wrap = async (id, user) =>
-  sql`UPDATE inventory
-    SET packed = 1
-    WHERE id = ${id}
-      AND user = ${user}
-      AND equipped = 0
-      AND borrowed = 0;`.execute(({ affectedRows }) => affectedRows === 1);
-
 export const gifts = async (user, query) =>
-  sql`SELECT inventory.id, item.title, item.slot, inventory.packed
+  sql`SELECT MIN(inventory.id) AS id, item.title, item.slot
     FROM inventory
     JOIN item ON item.id = inventory.item
     WHERE inventory.user = ${user}
       AND inventory.equipped = 0
       AND inventory.borrowed = 0
+      AND inventory.packed = 0
       AND item.title LIKE ${`%${query}%`}
-    ORDER BY inventory.packed DESC, item.title, inventory.id
+    GROUP BY item.id, item.title, item.slot
+    ORDER BY item.title
     LIMIT 25;`.execute();
 
-export const hand = async (id, from, to) =>
+export const presents = async (user) =>
+  sql`SELECT id, packed
+    FROM inventory
+    WHERE user = ${user}
+      AND packed <> 0
+    ORDER BY id
+    LIMIT 25;`.execute();
+
+export const spares = async (user, query) =>
+  sql`SELECT MIN(inventory.id) AS id, item.title, item.slot, COUNT(*) AS quantity
+    FROM inventory
+    JOIN item ON item.id = inventory.item
+    WHERE inventory.user = ${user}
+      AND inventory.equipped = 0
+      AND inventory.borrowed = 0
+      AND inventory.packed = 0
+      AND item.rarity = 'common'
+      AND item.title LIKE ${`%${query}%`}
+    GROUP BY item.id, item.title, item.slot
+    ORDER BY item.title
+    LIMIT 25;`.execute();
+
+export const discard = async (user, item, quantity) =>
+  sql`DELETE FROM inventory
+    WHERE user = ${user}
+      AND item = ${item}
+      AND equipped = 0
+      AND borrowed = 0
+      AND packed = 0
+    ORDER BY id
+    LIMIT ${quantity};`.execute(({ affectedRows }) => affectedRows);
+
+export const pack = async (id, from, to) =>
   sql`UPDATE inventory
-    SET user = ${to}, packed = 0
+    SET user = ${to}, packed = ${from}
     WHERE id = ${id}
       AND user = ${from}
       AND equipped = 0
-      AND borrowed = 0;`.execute(({ affectedRows }) => affectedRows === 1);
+      AND borrowed = 0
+      AND packed = 0;`.execute(({ affectedRows }) => affectedRows === 1);
+
+export const unwrap = async (id, user) =>
+  sql`UPDATE inventory
+    SET packed = 0
+    WHERE id = ${id}
+      AND user = ${user}
+      AND packed <> 0;`.execute(({ affectedRows }) => affectedRows === 1);
 
 export const claim = async (item) =>
   sql`UPDATE item

@@ -40,13 +40,20 @@ export default {
     outsider: "Tu ne faisais pas partie de cette compagnie : ce butin n'est pas à toi de fouiller.",
     unsettled: "Il n'y a rien à fouiller ici.",
     equip: "S'équiper",
-    pack: "L'emballer en cadeau",
-    packed: "Tu emballes **%item** avec soin. Il attend dans ton sac, marqué comme cadeau.",
-    unpackable: "On n'emballe des pièces que pendant le festin et le Jour de Yule.",
     lost: "Cette pièce n'est plus dans ton sac."
   },
   gift: {
-    closed: "Les présents ne s'offrent que le Jour de Yule.",
+    closed: "Les présents ne s'emballent que pendant le festin et le Jour de Yule.",
+    early: "Pas encore ! Les présents s'ouvrent à partir du Jour de Yule. Hamingja couve le tien, au cas où.",
+    unknown: "Il n'y a pas de tel présent dans ton sac.",
+    someone: "quelqu'un",
+    choice: "🎁 Un présent de %giver",
+    packed: [
+      "%giver glisse un paquet sous l'arbre pour %receiver. Ce qu'il y a dedans ? Hamingja le sait, et ne dira rien.",
+      "Un présent pour %receiver, emballé par %giver et noué de laine rouge. Il attend sous l'arbre jusqu'au Jour de Yule.",
+      "%giver cache quelque chose dans le sac de %receiver, emballé dans de l'écorce de bouleau. Hamingja fait un clin d'œil à tout le monde.",
+      "Sous l'arbre, un nouveau paquet au nom de %receiver. %giver sifflote d'un air innocent."
+    ],
     self: "Hamingja te regarde longuement. Un présent, ça s'offre à quelqu'un d'autre.",
     nobody: "Seul un membre du Clan peut recevoir un présent.",
     missing: "Cette pièce n'est pas dans ton sac, ou tu la portes.",
@@ -56,6 +63,12 @@ export default {
       "Un présent de %giver pour %receiver, déchiré aussitôt : **%item**. Hamingja hoche la tête, aux anges.",
       "%receiver déballe le présent de %giver près du Feu de joie et brandit **%item** pour que tous le voient."
     ]
+  },
+  drop: {
+    choice: "%item ×%quantity",
+    missing: "Cette pièce n'est pas dans ton sac, ou tu la portes, ou elle est emballée en présent.",
+    kept: "**%item** est trop rare pour dormir dans les réserves : tu la gardes.",
+    dropped: "Tu déposes **%item** ×%quantity dans les réserves du Clan. Tout le Clan peut s'en servir désormais."
   },
   fields: {
     level: "Difficulté",
@@ -150,7 +163,7 @@ export default {
     restored: "Tu retires **%item** et le rends aux réserves du Clan.",
     gone: "Les réserves du Clan n'ont plus cette pièce.",
     stores: "Réserves du Clan",
-    packed: "(Emballé)",
+    present: "🎁 Un présent de %giver, à ouvrir avec /open à partir du Jour de Yule",
     eaten: "Tu manges **%item** : +%power de puissance à la prochaine quête que tu rejoins.",
     drunk: "Tu bois **%item** : +%power de puissance à la prochaine quête que tu rejoins.",
     full: {
@@ -159,7 +172,7 @@ export default {
     },
     course: "**%item** se mange ou se boit, il ne se porte pas : utilise /eat ou /drink.",
     unserved: "Ce n'est pas sur la table.",
-    wrapped: "**%item** est emballé en cadeau : offre-le avec /gift le Jour de Yule.",
+    wrapped: "**%item** est encore emballé : ouvre-le avec /open à partir du Jour de Yule.",
     slots: {
       twohand: "Deux mains",
       mainhand: "Main principale",

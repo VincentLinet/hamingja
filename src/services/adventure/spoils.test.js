@@ -4,8 +4,8 @@ const Sagas = { one: jest.fn() };
 const Events = { loot: jest.fn(), one: jest.fn() };
 const Participants = { list: jest.fn() };
 const Searches = { mark: jest.fn() };
-const Pieces = { claim: jest.fn(), give: jest.fn(), one: jest.fn(), wrap: jest.fn() };
-const Inventory = { feasting: jest.fn(), wear: jest.fn() };
+const Pieces = { claim: jest.fn(), give: jest.fn(), one: jest.fn() };
+const Inventory = { wear: jest.fn() };
 
 jest.unstable_mockModule("@/models/adventure/saga", () => Sagas);
 jest.unstable_mockModule("@/models/adventure/event", () => Events);
@@ -31,7 +31,6 @@ beforeEach(() => {
   Events.loot.mockResolvedValue([{ id: 74, title: "Bark Mask", rarity: "common", chance: "1" }]);
   Pieces.give.mockResolvedValue(30);
   Pieces.claim.mockResolvedValue(true);
-  Inventory.feasting.mockResolvedValue(false);
 });
 
 describe("search", () => {
@@ -62,16 +61,11 @@ describe("search", () => {
     expect(Pieces.give).not.toHaveBeenCalled();
   });
 
-  test("puts what is found in the searcher's pack, with Equip, and Pack only during the feast", async () => {
+  test("puts what is found in the searcher's pack, with Equip", async () => {
     const interaction = click("search", 5);
     expect(await Spoils.search(interaction)).toBe(true);
     expect(Pieces.give).toHaveBeenCalledWith("7", 74, "5");
     expect(labels(interaction.reply)).toEqual([["wear"]]);
-
-    Inventory.feasting.mockResolvedValue(true);
-    const feasting = click("search", 5);
-    await Spoils.search(feasting);
-    expect(labels(feasting.reply)).toEqual([["wear", "wrap"]]);
   });
 
   test("gives a legendary piece only while nobody holds it", async () => {
@@ -88,14 +82,5 @@ describe("search", () => {
     const interaction = click("search", 5);
     await Spoils.search(interaction);
     expect(interaction.reply.mock.calls[0][0].content).toBe(Frame.spoils.unsettled);
-  });
-});
-
-describe("wrap", () => {
-  test("only packs during the feast and Yule Day", async () => {
-    const interaction = click("wrap", 30);
-    await Spoils.wrap(interaction);
-    expect(interaction.reply.mock.calls[0][0].content).toBe(Frame.spoils.unpackable);
-    expect(Pieces.wrap).not.toHaveBeenCalled();
   });
 });

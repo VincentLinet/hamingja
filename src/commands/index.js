@@ -23,3 +23,5 @@ export { default as bonfire } from "./bonfire";
 export { default as eat } from "./eat";
 export { default as drink } from "./drink";
 export { default as gift } from "./gift";
+export { default as drop } from "./drop";
+export { default as open } from "./open";

@@ -38,13 +38,20 @@ export default {
     outsider: "You were not part of this company: these spoils are not yours to search.",
     unsettled: "There is nothing to search here.",
     equip: "Equip",
-    pack: "Pack it as a gift",
-    packed: "You wrap **%item** with care. It waits in your pack, marked as a gift.",
-    unpackable: "Pieces are only packed during the feast and on Yule Day.",
     lost: "That piece is no longer in your pack."
   },
   gift: {
-    closed: "Gifts are only given on Yule Day.",
+    closed: "Presents are only packed during the feast and on Yule Day.",
+    early: "Not yet! Presents are opened from Yule Day on. Hamingja sits on yours, just in case.",
+    unknown: "There is no such present in your bag.",
+    someone: "someone",
+    choice: "🎁 A present from %giver",
+    packed: [
+      "%giver slips a parcel under the tree for %receiver. What is inside? Hamingja knows, and will not say.",
+      "A present for %receiver, wrapped by %giver and tied with red wool. It waits under the tree until Yule Day.",
+      "%giver hides something in %receiver's bag, wrapped in birch bark. Hamingja winks at everyone.",
+      "Under the tree, a new parcel with %receiver's name on it. %giver whistles innocently."
+    ],
     self: "Hamingja looks at you for a long time. A gift is given to someone else.",
     nobody: "Only a member of the Clan can receive a gift.",
     missing: "That piece is not in your pack, or you are wearing it.",
@@ -54,6 +61,12 @@ export default {
       "A gift from %giver to %receiver, torn open at once: **%item**. Hamingja nods, very pleased with everyone.",
       "%receiver unwraps %giver's present by the Bonfire and holds up **%item** for all to see."
     ]
+  },
+  drop: {
+    choice: "%item ×%quantity",
+    missing: "That piece is not in your pack, or you are wearing it, or it is packed as a gift.",
+    kept: "**%item** is too rare to sit in the stores: it stays with you.",
+    dropped: "You leave **%item** ×%quantity in the Clan stores. The whole Clan can use it now."
   },
   fields: {
     level: "Difficulty",
@@ -148,7 +161,7 @@ export default {
     restored: "You take off **%item** and return it to the Clan stores.",
     gone: "The Clan stores no longer hold that piece.",
     stores: "Clan stores",
-    packed: "(Packed)",
+    present: "🎁 A present from %giver, to open with /open from Yule Day on",
     eaten: "You eat **%item**: +%power power at the next quest you join.",
     drunk: "You drink **%item**: +%power power at the next quest you join.",
     full: {
@@ -157,7 +170,7 @@ export default {
     },
     course: "**%item** is eaten or drunk, not worn: use /eat or /drink.",
     unserved: "That is not on the table.",
-    wrapped: "**%item** is packed as a gift: give it with /gift on Yule Day.",
+    wrapped: "**%item** is still wrapped: open it with /open from Yule Day on.",
     slots: {
       twohand: "Two hands",
       mainhand: "Main hand",

@@ -4,7 +4,7 @@ import * as Inventory from "@/services/user/inventory";
 
 const data = new Discord.SlashCommandBuilder()
   .setName("gift")
-  .setDescription("On Yule Day, give a piece of your pack to another member.")
+  .setDescription("During the feast and on Yule Day, pack a piece of your bag as a present for another member.")
   .setContexts(Discord.InteractionContextType.Guild)
   .addUserOption((option) => option.setName("member").setDescription("Who receives it.").setRequired(true))
   .addIntegerOption((option) =>
