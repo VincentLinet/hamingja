@@ -25,6 +25,7 @@ import * as Wall from "@/services/adventure/wall";
 import * as Fire from "@/services/adventure/fire";
 import * as Notice from "@/services/adventure/notice";
 import * as Spoils from "@/services/adventure/spoils";
+import * as Site from "@/services/adventure/site";
 import * as Route from "@/services/channel/route";
 import * as Sky from "@/services/sky";
 import * as Template from "@/templates/adventure";
@@ -67,10 +68,12 @@ const gather = async (id, locale) => {
   const level = tier(event.level);
   const fire = Fire.trial(reference) ? await Fire.flame() : null;
   const spoils = (await Events.loot(reference)).length > 0;
+  const site = await Site.load(saga.site, locale);
 
   return {
     saga,
-    event: { ...event, ...filled(translation) },
+    event: Site.dress({ ...event, ...filled(translation) }, site),
+    site,
     requirements,
     bonuses,
     rewards,
@@ -165,14 +168,16 @@ const next = async () => {
   return Events.one(queued.event);
 };
 
-export const trigger = async (client, chosen) => {
+export const trigger = async (client, chosen, build = null) => {
   const event = chosen ? await Events.one(chosen) : await next();
   if (!event) return Errors.warning("No adventure event is available.");
+  const site = await Site.load(build, "english");
+  if (!site && (await Events.personal(event))) return Errors.warning("A personal build opens only with its site.");
 
-  const length = await span(event);
-  const power = await required(event, length);
+  const length = site ? null : await span(event);
+  const power = await required(event, site ? Site.length(site) : length);
   if (Fire.trial(event.id)) await Fire.settle(client);
-  const id = await Sagas.open(event.id, power, length === null ? null : length / 1e3);
+  const id = await Sagas.open(event.id, power, length === null ? null : length / 1e3, site?.id ?? null);
   await Events.count(event.id);
   schedule(client, id, length);
 
@@ -181,7 +186,7 @@ export const trigger = async (client, chosen) => {
   const message = await channel.send(await render(id, Locale.of(place)));
 
   await Sagas.attach(id, message.id);
-  await Notice.post(client, event, message);
+  await Notice.post(client, event, message, site?.id);
 
   return id;
 };
@@ -363,6 +368,7 @@ export const close = async (client, id) => {
   if (success && rewards.length) await Stock.add(rewards.map(({ id, quantity }) => [id, quantity]));
   if (success && event.followup) await Queue.push(event.followup);
   if (Wall.trial(event)) await Wall.release();
+  else if (success && context.site) await Site.complete(context.site);
   else if (success && event.building && !Number(event.automatic)) await Thing.complete(event.building);
   if (success && Number(event.archive) && !event.followup) await Events.archive(await Thing.chain(event.id));
 
@@ -394,7 +400,8 @@ export const cancel = async (client, id) => {
   await Pieces.spare(id);
   await Events.uncount(event.id);
   if (Wall.trial(event)) await Wall.release();
-  if (!Number(event.automatic) && !event.season && !(await Queue.waiting(event.id))) await Queue.push(event.id);
+  if (saga.site) await Queue.push(event.id, saga.site);
+  else if (!Number(event.automatic) && !event.season && !(await Queue.waiting(event.id))) await Queue.push(event.id);
 
   if (!saga.message) return;
   const channel = await client.channels.fetch(Route.of(event));

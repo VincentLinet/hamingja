@@ -22,6 +22,12 @@ const flags = MessageFlags.Ephemeral;
 
 const timers = new Map();
 
+const NOTHING = 0;
+
+const named = (text) => (option) => (Number(option.id) === NOTHING ? { ...option, title: text.nothing } : option);
+
+const tally = async (id, locale) => (await Things.tally(id, locale)).map(named(Data[locale]));
+
 export const chain = async (event) => {
   const steps = [event];
   for (let id = await Things.origin(event); id && !steps.includes(id); id = await Things.origin(id)) steps.unshift(id);
@@ -41,8 +47,8 @@ const priced = (locale) => async (option) => ({
 const view = async (id) => {
   const locale = Locale.of(Route.story);
   const thing = await Things.one(id);
-  const tally = await Things.tally(id, locale);
-  const options = thing.stage === "building" ? await Promise.all(tally.map(priced(locale))) : tally;
+  const votes = await tally(id, locale);
+  const options = thing.stage === "building" ? await Promise.all(votes.map(priced(locale))) : votes;
   const building = thing.building && (await Things.name(thing.building, locale));
   const walls = Number(thing.building) === wall;
   return Template.thing({ thing, options, building, walls, text: Data[locale] });
@@ -106,12 +112,13 @@ export const close = async (client, id) => {
   if (!(await Things.close(id))) return;
 
   const thing = await Things.one(id);
-  const options = await Things.tally(id, Locale.of(Route.story));
+  const options = await tally(id, Locale.of(Route.story));
 
   if (thing.stage === "building") {
     const [chosen] = ranked(options);
     await Things.choose(id, chosen.id);
     await publish(client, id);
+    if (Number(chosen.id) === NOTHING) return;
     return found(client, chosen.id);
   }
 
@@ -137,7 +144,10 @@ export const convene = async (client) => {
   if (await Things.raising()) return;
   if (await Sagas.seasonal()) return;
 
-  await open(client, "building", null, await Things.buildings());
+  const buildings = await Things.buildings();
+  if (!buildings.length) return;
+
+  await open(client, "building", null, [...buildings, NOTHING]);
 };
 
 export const ready = async ({ building }) => {
@@ -160,7 +170,7 @@ export const vote = async (interaction) => {
 
   if (!(await Things.vote(id, user.id, choice))) return interaction.reply({ content: text.closed, flags });
 
-  const options = await Things.tally(id, locale);
+  const options = await tally(id, locale);
   const { title } = options.find((option) => Number(option.id) === choice);
   await interaction.reply({ content: Strings.inject(text.voted, { choice: title }), flags });
 

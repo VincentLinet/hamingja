@@ -36,7 +36,7 @@ const daily = async (client, { today, hour }) => {
   const queued = majors.find((_, index) => ready[index]);
   if (!queued) return Thing.convene(client);
 
-  const id = await Adventure.trigger(client, queued.event);
+  const id = await Adventure.trigger(client, queued.event, queued.site);
   if (id) await Queue.remove(queued.id);
 };
 

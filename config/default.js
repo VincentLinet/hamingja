@@ -60,7 +60,8 @@ export default {
       picture:
         "https://images.unsplash.com/photo-1517594422361-5eeb8ae275a9?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
     },
-    major: { hour: 20, duration: 864e5, tick: 6e5, share: 240, crowd: 2, build: 6048e5 },
+    major: { hour: 20, duration: 864e5, tick: 6e5, share: 240, crowd: 2, build: 6048e5, personal: 288e5 },
+    workshop: 13,
     threshold: 400,
     spread: 0.25,
     duration: 6e5,

@@ -17,6 +17,7 @@ export { default as inventory } from "./inventory";
 export { default as equip } from "./equip";
 export { default as unequip } from "./unequip";
 export { default as adventure } from "./adventure";
+export { default as build } from "./build";
 export { default as land } from "./land";
 export { default as board } from "./board";
 export { default as bonfire } from "./bonfire";

@@ -1,8 +1,8 @@
 import sql from "@/libs/database/sql";
 
-export const open = async (event, power, seconds) =>
-  sql`INSERT INTO saga (event, power, closes)
-    VALUES (${event}, ${power}, NOW() + INTERVAL ${seconds} SECOND);`.execute(({ insertId }) => insertId);
+export const open = async (event, power, seconds, site = null) =>
+  sql`INSERT INTO saga (event, site, power, closes)
+    VALUES (${event}, ${site}, ${power}, NOW() + INTERVAL ${seconds} SECOND);`.execute(({ insertId }) => insertId);
 
 export const attach = async (id, message) =>
   sql`UPDATE saga
@@ -34,9 +34,10 @@ export const close = async (id, status) =>
       AND status = 'open';`.execute(({ affectedRows }) => affectedRows === 1);
 
 export const majors = async () =>
-  sql`SELECT saga.id, saga.event, saga.power, saga.progress, event.building
+  sql`SELECT saga.id, saga.event, saga.power, saga.progress, COALESCE(site.building, event.building) AS building
     FROM saga
     JOIN event ON event.id = saga.event
+    LEFT JOIN land_building AS site ON site.id = saga.site
     WHERE saga.status = 'open'
       AND event.automatic = 0;`.execute();
 

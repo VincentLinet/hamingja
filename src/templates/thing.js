@@ -35,6 +35,7 @@ const menu = (thing, options, format, text) =>
 const verdict = (thing, options, building, format, text) => {
   const chosen = options.find(({ id }) => Number(id) === Number(thing.choice));
   if (!chosen) return text.lost;
+  if (!Number(chosen.id)) return text.rest;
   const silent = options.every(({ votes }) => !Number(votes));
   return [Strings.inject(format.verdict, { choice: chosen.title, building }), silent && `*${text.silent}*`]
     .filter(Boolean)

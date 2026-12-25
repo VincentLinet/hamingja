@@ -8,6 +8,7 @@ export default {
     major: "📜 **%title**: a great saga begins, and the whole Clan is called. %link"
   },
   unposted: "No major saga is running.",
+  site: "%member's %building",
   missing: "No saga is waiting to be told. Every event is already underway, or none is written in the runes.",
   closed: "The company has already set out. This saga goes on without you.",
   already: "You are already part of the company.",

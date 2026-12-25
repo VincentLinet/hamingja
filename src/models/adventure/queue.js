@@ -9,9 +9,9 @@ const {
   }
 } = config;
 
-export const push = async (event) =>
-  sql`INSERT INTO queue (event, position)
-    SELECT ${event}, COALESCE(MAX(position), 0) + 1
+export const push = async (event, site = null) =>
+  sql`INSERT INTO queue (event, site, position)
+    SELECT ${event}, ${site}, COALESCE(MAX(position), 0) + 1
     FROM queue;`.execute();
 
 export const next = async () =>
@@ -30,11 +30,17 @@ export const take = async (event) =>
   sql`DELETE FROM queue WHERE event = ${event} ORDER BY position, id LIMIT 1;`.execute();
 
 export const majors = async () =>
-  sql`SELECT queue.id, queue.event, event.building
+  sql`SELECT queue.id, queue.event, queue.site, COALESCE(site.building, event.building) AS building
     FROM queue
     JOIN event ON event.id = queue.event
+    LEFT JOIN land_building AS site ON site.id = queue.site
     WHERE event.automatic = 0
       AND event.published = 1
+      AND (queue.site IS NULL OR site.built = 0)
+      AND (
+        queue.site IS NOT NULL
+        OR event.template = 0 AND NOT EXISTS (SELECT 1 FROM building WHERE building.id = event.building AND building.kind IN ('home', 'annex'))
+      )
       AND (
         event.building IS NULL
         OR event.building IN (SELECT building FROM land_building WHERE built = 0)

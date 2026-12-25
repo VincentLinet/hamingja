@@ -150,7 +150,7 @@ export const buildings = async () =>
       sql`)
       )
     ORDER BY building.id
-    LIMIT 25;`
+    LIMIT 24;`
     )
     .execute((rows) => rows.map(({ id }) => id));
 
