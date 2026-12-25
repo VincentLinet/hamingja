@@ -364,6 +364,7 @@ export const close = async (client, id) => {
   if (success && event.followup) await Queue.push(event.followup);
   if (Wall.trial(event)) await Wall.release();
   else if (success && event.building && !Number(event.automatic)) await Thing.complete(event.building);
+  if (success && Number(event.archive) && !event.followup) await Events.archive(await Thing.chain(event.id));
 
   await publish(client, id);
   await promote(client, before);

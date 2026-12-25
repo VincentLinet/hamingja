@@ -5,7 +5,7 @@ import * as Strings from "@/services/strings";
 
 const COLOR = 0x6a4fc4;
 
-const kind = (thing, walls) => (thing.stage === "building" ? "building" : walls ? "wall" : "land");
+export const kind = (thing, walls) => (thing.stage === "building" ? "building" : walls ? "wall" : "land");
 
 const needs = (cost, text) =>
   cost.map(({ title, quantity, stock }) => Strings.inject(text.need, { title, quantity, stock })).join(" · ");

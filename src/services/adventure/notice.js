@@ -13,15 +13,21 @@ const send = Errors.guard(async (client, place, content, called) => {
   await channel.send({ content, allowedMentions: { roles: called ? [called] : [] } });
 });
 
-export const post = async (client, event, message) => {
-  const called = role(event);
+const announce = async (client, from, called, line) => {
   const ping = called ? `<@&${called}> ` : "";
   for (const [place, locale] of Route.roleplay) {
-    if (place === Route.of(event)) continue;
+    if (place === from) continue;
+    await send(client, place, ping + (await line(locale)), called);
+  }
+};
+
+export const post = (client, event, message) =>
+  announce(client, Route.of(event), role(event), async (locale) => {
     const { Frame } = Text.load(locale);
     const translation = await Events.translation(event.id, locale);
     const line = Number(event.automatic) ? Frame.notice.minor : Frame.notice.major;
     const title = translation?.title || event.title;
-    await send(client, place, ping + Strings.inject(line, { title, link: message.url }), called);
-  }
-};
+    return Strings.inject(line, { title, link: message.url });
+  });
+
+export const festival = (client, from, line) => announce(client, from, ROLE_FESTIVAL, line);

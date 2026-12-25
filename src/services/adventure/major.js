@@ -29,11 +29,12 @@ const daily = async (client, { today, hour }) => {
   const opened = await Sagas.opened();
   if (opened && Sky.day(opened) === today) return;
   if (await Sagas.running()) return;
+  if (await Thing.sitting()) return;
 
   const majors = await Queue.majors();
   const ready = await Promise.all(majors.map(Thing.ready));
   const queued = majors.find((_, index) => ready[index]);
-  if (!queued) return;
+  if (!queued) return Thing.convene(client);
 
   const id = await Adventure.trigger(client, queued.event);
   if (id) await Queue.remove(queued.id);
@@ -43,8 +44,8 @@ const tick = Errors.guard(async (client) => {
   const sky = Sky.of();
   await Adventure.advance(client);
   await seasonal(client, sky);
+  await Thing.requeue();
   await daily(client, sky);
-  await Thing.convene(client);
 });
 
 export const watch = async (client) => {

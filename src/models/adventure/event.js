@@ -23,6 +23,8 @@ export const one = async (id) =>
     FROM event
     WHERE id = ${id};`.execute(([event]) => event);
 
+export const archive = async (ids) => sql`UPDATE event SET archived = 1, published = 0 WHERE id IN (${ids});`.execute();
+
 export const candidates = async (sky, seasons) =>
   sql`WITH standing AS (
       SELECT building

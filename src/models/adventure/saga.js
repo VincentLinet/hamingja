@@ -56,6 +56,16 @@ export const running = async () =>
         AND event.season IS NULL
     ) AS running;`.execute(([{ running }]) => Boolean(Number(running)));
 
+export const seasonal = async () =>
+  sql`SELECT EXISTS (
+      SELECT 1
+      FROM saga
+      JOIN event ON event.id = saga.event
+      WHERE saga.status = 'open'
+        AND event.automatic = 0
+        AND event.season IS NOT NULL
+    ) AS seasonal;`.execute(([{ seasonal }]) => Boolean(Number(seasonal)));
+
 export const opened = async (event) =>
   sql`SELECT UNIX_TIMESTAMP(MAX(saga.opened)) AS opened
     FROM saga

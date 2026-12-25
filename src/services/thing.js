@@ -3,8 +3,10 @@ import config from "config";
 
 import * as Things from "@/models/thing";
 import * as Queue from "@/models/adventure/queue";
+import * as Sagas from "@/models/adventure/saga";
 import * as Errors from "@/core/errors";
 import * as Locale from "@/services/locale";
+import * as Notice from "@/services/adventure/notice";
 import * as Route from "@/services/channel/route";
 import * as Strings from "@/services/strings";
 import * as Template from "@/templates/thing";
@@ -20,7 +22,7 @@ const flags = MessageFlags.Ephemeral;
 
 const timers = new Map();
 
-const chain = async (event) => {
+export const chain = async (event) => {
   const steps = [event];
   for (let id = await Things.origin(event); id && !steps.includes(id); id = await Things.origin(id)) steps.unshift(id);
   return steps;
@@ -44,6 +46,15 @@ const view = async (id) => {
   const building = thing.building && (await Things.name(thing.building, locale));
   const walls = Number(thing.building) === wall;
   return Template.thing({ thing, options, building, walls, text: Data[locale] });
+};
+
+const announce = async (client, id, message) => {
+  const thing = await Things.one(id);
+  const walls = Number(thing.building) === wall;
+  await Notice.festival(client, Route.story, async (locale) => {
+    const building = thing.building && (await Things.name(thing.building, locale));
+    return Strings.inject(Data[locale][Template.kind(thing, walls)].notice, { building, link: message.url });
+  });
 };
 
 const edit = Errors.guard((channel, message, content) => channel.messages.edit(message, content));
@@ -70,6 +81,7 @@ const open = async (client, stage, building, choices) => {
   const channel = await client.channels.fetch(Route.story);
   const message = await channel.send(await view(id));
   await Things.attach(id, message.id);
+  await announce(client, id, message);
 };
 
 const ranked = (options) => [...options].sort((a, b) => Number(b.votes) - Number(a.votes));
@@ -109,15 +121,21 @@ export const close = async (client, id) => {
   await publish(client, id);
 };
 
+export const requeue = async () => {
+  const site = await Things.raising();
+  if (!site) return;
+
+  const steps = await chain(site.event);
+  const waiting = await Promise.all(steps.map(Queue.waiting));
+  if (!waiting.some(Boolean)) await Queue.push(steps[0]);
+};
+
+export const sitting = async () => Boolean(await Things.current());
+
 export const convene = async (client) => {
   if (await Things.current()) return;
-
-  const site = await Things.raising();
-  if (site) {
-    const steps = await chain(site.event);
-    const waiting = await Promise.all(steps.map(Queue.waiting));
-    return waiting.some(Boolean) || Queue.push(steps[0]);
-  }
+  if (await Things.raising()) return;
+  if (await Sagas.seasonal()) return;
 
   await open(client, "building", null, await Things.buildings());
 };
