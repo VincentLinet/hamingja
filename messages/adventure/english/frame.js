@@ -42,7 +42,7 @@ export default {
     lost: "That piece is no longer in your pack."
   },
   gift: {
-    closed: "Presents are only packed during the feast and on Yule Day.",
+    closed: "Presents are only packed from the feast until 31 December at 20:00.",
     early: "Not yet! Presents are opened from Yule Day on. Hamingja sits on yours, just in case.",
     unknown: "There is no such present in your bag.",
     someone: "someone",

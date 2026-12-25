@@ -44,7 +44,7 @@ export default {
     lost: "Cette pièce n'est plus dans ton sac."
   },
   gift: {
-    closed: "Les présents ne s'emballent que pendant le festin et le Jour de Yule.",
+    closed: "Les présents ne s'emballent que du festin jusqu'au 31 décembre à 20 h.",
     early: "Pas encore ! Les présents s'ouvrent à partir du Jour de Yule. Hamingja couve le tien, au cas où.",
     unknown: "Il n'y a pas de tel présent dans ton sac.",
     someone: "quelqu'un",

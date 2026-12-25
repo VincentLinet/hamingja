@@ -51,6 +51,26 @@ describe("gift", () => {
     expect(answer(interaction).content).toBe(Frame.gift.closed);
     expect(Models.pack).not.toHaveBeenCalled();
   });
+
+  test("still packs after Yule Day until the end of the gifting", async () => {
+    Sagas.majors.mockResolvedValue([]);
+    Sagas.opened.mockResolvedValue(new Date());
+    jest.spyOn(Date, "now").mockReturnValue(Date.parse(feast.until) - 1);
+    const interaction = command({ item: 30 });
+    await Inventory.gift(interaction);
+    expect(Models.pack).toHaveBeenCalledWith("30", "7", "8");
+    Date.now.mockRestore();
+  });
+
+  test("packs nothing once the gifting is over", async () => {
+    Sagas.majors.mockResolvedValue([]);
+    Sagas.opened.mockResolvedValue(new Date());
+    jest.spyOn(Date, "now").mockReturnValue(Date.parse(feast.until));
+    const interaction = command({ item: 30 });
+    await Inventory.gift(interaction);
+    expect(answer(interaction).content).toBe(Frame.gift.closed);
+    Date.now.mockRestore();
+  });
 });
 
 describe("open", () => {

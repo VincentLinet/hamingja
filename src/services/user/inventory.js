@@ -36,9 +36,10 @@ const pick = (lines) => lines[Math.floor(Math.random() * lines.length)];
 
 const running = async (events) => (await Sagas.majors()).some(({ event }) => events.includes(Number(event)));
 
-const feasting = async () => running(feast.events);
-
 const unwrapping = async () => Boolean(await Sagas.opened(feast.gift));
+
+const feasting = async () =>
+  (await running(feast.events)) || (Date.now() < Date.parse(feast.until) && (await unwrapping()));
 
 export const power = async (user) => Models.power(user);
 
