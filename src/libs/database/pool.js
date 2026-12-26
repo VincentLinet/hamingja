@@ -6,7 +6,7 @@ export { default as sql } from "./sql";
 
 const { databases } = config;
 
-const params = { supportBigNumbers: true, bigNumberStrings: true };
+const params = { supportBigNumbers: true, bigNumberStrings: true, charset: "UTF8MB4_GENERAL_CI" };
 
 const typeCast = (field, next) => {
   if (field.type === "JSON") {

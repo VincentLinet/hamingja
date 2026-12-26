@@ -16,6 +16,12 @@ export default {
     choice: "1492993796286447686",
     change: 12096e5
   },
+  work: {
+    hour: 8,
+    tick: 6e5,
+    growth: 0.1,
+    levels: [0, 20, 60, 150, 300]
+  },
   land: {
     rank: "Thane",
     hall: 101

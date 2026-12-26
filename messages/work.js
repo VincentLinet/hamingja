@@ -1,0 +1,60 @@
+export default {
+  english: {
+    at: "at **%site**",
+    bonfire: "by the Bonfire",
+    made: "%quantity × %item",
+    choice: "%emoji %made · %place · %hours h",
+    none: "nothing from the stores",
+    started: "%emoji You set to work: **%made** %place, ready <t:%ends:R>. Taken from the Clan stores: %inputs.",
+    busy: "You are already at work on **%item**, ready <t:%ends:R>.",
+    closed:
+      "This work is not open to you: it needs a standing annex on your land, or on a land whose holder invited you, and enough skill.",
+    short: "The Clan stores lack what this work needs: %inputs.",
+    done: "%emoji <@%member> %verb **%made** %place, for the Clan stores.",
+    finer: "✨ A finer piece came out of it: **%item**.",
+    legendary: "🌟 Something legendary came out of it: **%item**, now in <@%member>'s pack.",
+    skills: "**Your crafts**",
+    skill: "%emoji %craft · level %level · %points pts",
+    next: " (next level at %next)",
+    unskilled: "You have not practised any craft yet. Start with `/work start`: anyone can cook by the Bonfire.",
+    current: "At work on **%item** %place, ready <t:%ends:R>.",
+    workers: "-# Invited to work your land: %members.",
+    homeless: "You hold no land in Eldvangr. Claim one with `/land` first.",
+    self: "You already work your own land.",
+    invited: "<@%member> may now work the annexes of your land.",
+    already: "<@%member> could already work your land.",
+    dismissed: "<@%member> no longer works your land.",
+    stranger: "<@%member> did not work your land.",
+    harvest: "🌾 The homesteads' producers brought in, for the Clan stores: %items."
+  },
+  french: {
+    at: "à **%site**",
+    bonfire: "près du Feu de joie",
+    made: "%quantity × %item",
+    choice: "%emoji %made · %place · %hours h",
+    none: "rien des réserves",
+    started:
+      "%emoji Tu te mets à l'ouvrage : **%made** %place, prêt <t:%ends:R>. Pris dans les réserves du Clan : %inputs.",
+    busy: "Tu es déjà à l'ouvrage sur **%item**, prêt <t:%ends:R>.",
+    closed:
+      "Cet ouvrage ne t'est pas ouvert : il demande une annexe debout sur ta terre, ou sur une terre dont le détenteur t'a invité, et assez de savoir-faire.",
+    short: "Les réserves du Clan manquent de ce que demande cet ouvrage : %inputs.",
+    done: "%emoji <@%member> %verb **%made** %place, pour les réserves du Clan.",
+    finer: "✨ Une pièce plus fine en est sortie : **%item**.",
+    legendary: "🌟 Une pièce légendaire en est sortie : **%item**, désormais dans le sac de <@%member>.",
+    skills: "**Tes savoir-faire**",
+    skill: "%emoji %craft · niveau %level · %points pts",
+    next: " (niveau suivant à %next)",
+    unskilled:
+      "Tu n'as encore pratiqué aucun savoir-faire. Commence avec `/work start` : tout le monde peut cuisiner près du Feu de joie.",
+    current: "À l'ouvrage sur **%item** %place, prêt <t:%ends:R>.",
+    workers: "-# Invités à travailler ta terre : %members.",
+    homeless: "Tu ne tiens aucune terre à Eldvangr. Prends-en une avec `/land` d'abord.",
+    self: "Tu travailles déjà ta propre terre.",
+    invited: "<@%member> peut désormais travailler les annexes de ta terre.",
+    already: "<@%member> pouvait déjà travailler ta terre.",
+    dismissed: "<@%member> ne travaille plus ta terre.",
+    stranger: "<@%member> ne travaillait pas ta terre.",
+    harvest: "🌾 Les ouvrages des terres ont rapporté, pour les réserves du Clan : %items."
+  }
+};

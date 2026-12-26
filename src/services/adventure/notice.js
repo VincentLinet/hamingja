@@ -32,3 +32,5 @@ export const post = (client, event, message, site) =>
   });
 
 export const festival = (client, from, line) => announce(client, from, ROLE_FESTIVAL, line);
+
+export const roleplay = (client, line) => announce(client, null, null, line);
